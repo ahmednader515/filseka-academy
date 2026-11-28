@@ -12,12 +12,15 @@ const ROLES = [
 
 type Props = {
   defaultName: string;
+  defaultPhone?: string;
   defaultEmail?: string;
   defaultRole?: string;
   canChangeRole?: boolean;
 };
 
-export function ProfileForm({ defaultName, defaultEmail, defaultRole, canChangeRole }: Props) {
+export function ProfileForm({ defaultName, defaultEmail, defaultRole, canChangeRole, defaultPhone }: Props) {
+  const [phone, setPhone] = useState(defaultPhone ?? "");
+  const [currentPassword, setCurrentPassword] = useState("");
   const [name, setName] = useState(defaultName);
   const [email, setEmail] = useState(defaultEmail ?? "");
   const [role, setRole] = useState(defaultRole ?? "STUDENT");
@@ -29,10 +32,10 @@ export function ProfileForm({ defaultName, defaultEmail, defaultRole, canChangeR
   const router = useRouter();
 
   const hasChanges =
-    name !== defaultName ||
+    name !== defaultName || phone !== (defaultPhone ?? "") ||
     (defaultEmail !== undefined && email !== defaultEmail) ||
     (canChangeRole && defaultRole !== undefined && role !== defaultRole) ||
-    password.length >= 6;
+    password.length >= 8;
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -42,16 +45,18 @@ export function ProfileForm({ defaultName, defaultEmail, defaultRole, canChangeR
       setError("كلمة المرور وتأكيدها غير متطابقتين");
       return;
     }
-    if (password && password.length < 6) {
-      setError("كلمة المرور 6 أحرف على الأقل");
+    if (password && password.length < 8) {
+      setError("كلمة المرور 8 أحرف على الأقل");
       return;
     }
     setLoading(true);
-    const body: { name?: string; email?: string; role?: string; password?: string } = {};
+    const body: { name?: string; email?: string; role?: string; password?: string; currentPassword?: string; student_number?: string } = {};
     if (name.trim()) body.name = name.trim();
     if (defaultEmail !== undefined && email.trim()) body.email = email.trim();
     if (canChangeRole && defaultRole !== undefined && role) body.role = role;
     if (password) body.password = password;
+    body.currentPassword = currentPassword;
+    if (phone !== (defaultPhone ?? "")) body.student_number = phone;
 
     const res = await fetch("/api/user/profile", {
       method: "PATCH",
@@ -70,7 +75,8 @@ export function ProfileForm({ defaultName, defaultEmail, defaultRole, canChangeR
       router.refresh();
       return;
     }
-    setSuccess("تم تحديث البيانات بنجاح");
+    setSuccess(data.emailPending ? "تم الحفظ. افتح رسالة التفعيل على البريد الجديد لإتمام تغيير البريد." : "تم تحديث البيانات بنجاح");
+    setCurrentPassword("");
     setPassword("");
     setConfirmPassword("");
     router.refresh();
@@ -101,6 +107,8 @@ export function ProfileForm({ defaultName, defaultEmail, defaultRole, canChangeR
           className="mt-1 w-full rounded-[var(--radius-btn)] border border-[var(--color-border)] bg-[var(--color-background)] px-3 py-2"
         />
       </div>
+      <label className="block">رقم الهاتف<input className="mt-2 w-full rounded border p-3" type="tel" value={phone} onChange={e => setPhone(e.target.value)} /></label>
+      <label className="block">كلمة المرور الحالية (لتغيير البريد أو كلمة المرور)<input className="mt-2 w-full rounded border p-3" type="password" autoComplete="current-password" value={currentPassword} onChange={e => setCurrentPassword(e.target.value)} /></label>
       {defaultEmail !== undefined && (
         <div>
           <label htmlFor="email" className="block text-sm font-medium text-[var(--color-foreground)]">
@@ -144,7 +152,7 @@ export function ProfileForm({ defaultName, defaultEmail, defaultRole, canChangeR
           type="password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-          minLength={6}
+          minLength={8} maxLength={128}
           className="mt-1 w-full rounded-[var(--radius-btn)] border border-[var(--color-border)] bg-[var(--color-background)] px-3 py-2"
         />
       </div>

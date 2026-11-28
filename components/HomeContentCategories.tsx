@@ -83,7 +83,7 @@ export function HomeContentCategories({ locale, categories, copy }: {
     }}>
       {categories.map((category, index) => <Link key={category.slug} href={`/courses?category=${encodeURIComponent(category.slug)}`} className="academy-category-card" aria-label={`${category.name} — ${index + 1} / ${categories.length}`}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={category.imageUrl || "/background.png"} alt="" loading="lazy" />
+        <img src={category.imageUrl || "/background.png"} alt={category.name} loading="lazy" />
         <div className="academy-category-copy">
           <span className="academy-category-count">{copy.categoriesCount.replace("{count}", String(category.count))}</span>
           <h3>{category.name}</h3>

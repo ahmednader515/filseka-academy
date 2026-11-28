@@ -104,7 +104,7 @@ export function HomeSidebar() {
       >
         <div className="home-sidebar-brand">
           <Link href="/" aria-current={pathname === "/" ? "page" : undefined} aria-label={ar ? "في السكة أكاديمي — الرئيسية" : "Filsaka Academy — Home"} onClick={() => setOpen(false)}>
-            <Image src="/logo-1.png" alt="في السكة أكاديمي — Filsaka Academy" width={440} height={220} sizes="220px" priority />
+            <Image src="/api/site-assets/logo" unoptimized alt="في السكة أكاديمي — Filsaka Academy" width={440} height={220} sizes="220px" priority />
           </Link>
           <button type="button" className="home-sidebar-close" aria-label={ar ? "إغلاق القائمة" : "Close menu"} onClick={() => setOpen(false)}>×</button>
         </div>

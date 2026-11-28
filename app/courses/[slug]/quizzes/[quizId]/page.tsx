@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { getServerSession } from "next-auth";
+import { getServerSession } from "@/lib/session";
 import { authOptions } from "@/lib/auth";
 import { getCourseWithContent, getEnrollment, hasFullCourseAccessAsStudent } from "@/lib/db";
 import { CourseOutlineSidebar } from "@/components/CourseOutlineSidebar";

@@ -5,7 +5,6 @@ import { useSession } from "next-auth/react";
 import { useRef, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import type { ResolvedHomepageCopy } from "@/lib/homepage-copy";
-import { LanguageToggle } from "@/components/LanguageToggle";
 import { ProfileDropdown } from "@/components/ProfileDropdown";
 import controls from "@/components/HeaderControls.module.css";
 import { useLocale, useT } from "@/components/LocaleProvider";
@@ -56,7 +55,7 @@ export function Header({
 
         <div className={controls.actions}>
           {showSound && <HomepageWelcomeSound key={JSON.stringify(homepageSound.tracks)} tracks={homepageSound.tracks} locale={ar ? "ar" : "en"} />}
-          <LanguageToggle />
+
           {status === "loading" ? (
             <span className="text-sm text-white/60">...</span>
           ) : session ? (

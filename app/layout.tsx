@@ -1,7 +1,8 @@
+import { getSiteContent, siteUrl } from "@/lib/site-content";
+import { pageMetadata, jsonLd } from "@/lib/seo";
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import NextTopLoader from "nextjs-toploader";
-import { getServerSession } from "next-auth";
 import "./globals.css";
 import { HomeSidebar } from "@/components/HomeSidebar";
 import { Header } from "@/components/Header";
@@ -11,11 +12,8 @@ import { StoreSplashProvider } from "@/components/StoreSplashProvider";
 import { NavigationScrollReset } from "@/components/NavigationScrollReset";
 import { DeferredInspectGuard } from "@/components/DeferredInspectGuard";
 import { ForceLogoutGuard } from "@/components/ForceLogoutGuard";
-import { authOptions } from "@/lib/auth";
 import {
   getHomepageSettings,
-  userHasActivePlatformSubscription,
-  getLatestPlatformSubscriptionExpiry,
 } from "@/lib/db";
 import { normalizeHeroHex } from "@/lib/hero-bg";
 import { getDir, makeTranslator } from "@/lib/i18n/core";
@@ -64,7 +62,8 @@ export async function generateMetadata(): Promise<Metadata> {
     ? pickLocalizedText(locale, settings.pageTitle, settings.pageTitleEn) || defaultTitle
     : defaultTitle;
   const title = rawTitle.replace(/^filseka academy/i, "Filseka Academy");
-  return { title, description: defaultDescription };
+  const site = await getSiteContent();
+  return { ...(await pageMetadata("/", { title: title.replace(/Filseka Academy|Filsaka Academy/gi, site.name), description: site.description || defaultDescription })), manifest: "/manifest.json", icons: { icon: [{ url: "/api/site-assets/favicon" }], apple: [{ url: "/api/site-assets/appleIcon" }] } };
 }
 
 export default async function RootLayout({
@@ -72,12 +71,12 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const [locale, settingsResult, session, homepageSound] = await Promise.all([
+  const [locale, settingsResult, homepageSound] = await Promise.all([
     getLocaleFromCookie(),
     getHomepageSettings().catch(() => null),
-    getServerSession(authOptions).catch(() => null),
     getHomepageSound().catch(() => null),
   ]);
+  const site = await getSiteContent();
   const dir = getDir(locale);
   const t = makeTranslator(locale);
   const homepageCopy = resolveHomepageCopy(settingsResult?.homepageTextOverrides, locale);
@@ -118,33 +117,10 @@ export default async function RootLayout({
     );
   }
 
-  let platformSubscriptionExpiryLabel: string | null = null;
-  try {
-    if (session?.user?.role === "STUDENT" && session.user.id) {
-      const active = await userHasActivePlatformSubscription(session.user.id);
-      if (active) {
-        const exp = await getLatestPlatformSubscriptionExpiry(session.user.id);
-        if (exp) {
-          platformSubscriptionExpiryLabel = new Intl.DateTimeFormat(locale === "ar" ? "ar-EG" : "en-US", {
-            weekday: "long",
-            year: "numeric",
-            month: "long",
-            day: "numeric",
-            hour: "2-digit",
-            minute: "2-digit",
-          }).format(exp);
-        } else {
-          platformSubscriptionExpiryLabel = t("header.active", "نشط");
-        }
-      }
-    }
-  } catch {
-    platformSubscriptionExpiryLabel = null;
-  }
-
   return (
     <html lang={locale} dir={dir} className="dark" data-scroll-behavior="smooth">
       <head>
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd({ "@context": "https://schema.org", "@type": "EducationalOrganization", name: site.name, url: siteUrl(), logo: new URL(site.logo || "/logo-1.png", siteUrl()).href, ...(site.email ? { email: site.email } : {}), ...(site.phone ? { telephone: site.phone } : {}), sameAs: Object.values(site.social).filter(Boolean) }) }} />
         {platformPrimaryColor ? (
           <style
             dangerouslySetInnerHTML={{
@@ -163,7 +139,7 @@ export default async function RootLayout({
           shadow="0 0 10px rgba(225,29,46,0.4)"
         />
         <LocaleProvider locale={locale}>
-          <SessionProvider session={session}>
+          <SessionProvider>
             <StoreSplashProvider>
             <NavigationScrollReset />
             <DeferredInspectGuard />
@@ -171,11 +147,11 @@ export default async function RootLayout({
             <HomeSidebar />
             <div className="platform-shell">
             <Header
-              platformSubscriptionExpiryLabel={platformSubscriptionExpiryLabel}
               homepageCopy={homepageCopy}
               homepageSound={homepageSound}
             />
             <main className="flex-1">{children}</main>
+            {site.whatsapp && <a href={`https://wa.me/${site.whatsapp.replace(/\D/g, "")}`} target="_blank" rel="noopener noreferrer" aria-label={locale === "ar" ? "تواصل عبر واتساب" : "Contact on WhatsApp"} className="fixed bottom-5 end-5 z-40 flex h-14 items-center justify-center rounded-full bg-green-600 px-5 font-bold text-white shadow-lg">WhatsApp</a>}
             <Footer copy={homepageCopy} footerTitle={footerTitle} footerTagline={footerTagline} footerCopyright={footerCopyright} />
             </div>
             </StoreSplashProvider>

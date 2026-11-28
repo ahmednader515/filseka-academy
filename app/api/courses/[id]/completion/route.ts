@@ -1,4 +1,4 @@
-import { getServerSession } from "next-auth";
+import { getServerSession } from "@/lib/session";
 import { NextResponse } from "next/server";
 import { authOptions } from "@/lib/auth";
 import { getAllowedLessonIdsForUserCourse, hasFullCourseAccessAsStudent } from "@/lib/db";

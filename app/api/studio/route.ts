@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getServerSession } from "next-auth";
+import { getServerSession } from "@/lib/session";
 import { authOptions } from "@/lib/auth";
 import { completeStudioUpload, createStudioUpload, deleteStudioRecording, editStudioRecording, getStudioData, getStudioFile, replaceStudioRecording, reviewStudioRecording, saveStudioExercise } from "@/lib/studio";
 import { deleteStudioAudio, inspectStudioUpload, isR2Configured, signStudioUpload } from "@/lib/r2";

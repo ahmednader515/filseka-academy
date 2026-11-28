@@ -43,7 +43,7 @@ export default function RegisterPage() {
       setError(data.error ?? t("auth.register.createFailed", "Failed to create account"));
       return;
     }
-    router.push(`/login?message=${encodeURIComponent(t("auth.register.signupSuccessMessage", "Account created successfully, you can now log in"))}`);
+    router.push(`/login?message=${encodeURIComponent("تم إنشاء الحساب. افتح رسالة تفعيل البريد الإلكتروني لإكمال التسجيل، ثم سجل الدخول.")}`);
     router.refresh();
   }
 
@@ -74,7 +74,7 @@ export default function RegisterPage() {
           <div className="login-field">
             <label htmlFor="password" className="sr-only">{t("auth.register.passwordLabel")}</label>
             <LoginIcon name="lock" />
-            <input id="password" type={showPassword ? "text" : "password"} autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={6} placeholder={t("auth.register.passwordPlaceholder")} />
+            <input id="password" type={showPassword ? "text" : "password"} autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={8} placeholder={t("auth.register.passwordPlaceholder")} />
             <button type="button" className="login-password-toggle" aria-label={showPassword ? (ar ? "إخفاء كلمة المرور" : "Hide password") : (ar ? "إظهار كلمة المرور" : "Show password")} aria-pressed={showPassword} onClick={() => setShowPassword(!showPassword)}><LoginIcon name={showPassword ? "eye-off" : "eye"} /></button>
           </div>
           <button type="submit" disabled={loading} className="login-submit"><LoginIcon name="user-plus" />{loading ? t("auth.register.submitting") : t("auth.register.submit")}</button>

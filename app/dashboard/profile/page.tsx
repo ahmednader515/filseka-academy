@@ -1,4 +1,5 @@
-import { getServerSession } from "next-auth";
+import { DeleteOwnAccount } from "./DeleteOwnAccount";
+import { getServerSession } from "@/lib/session";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { authOptions } from "@/lib/auth";
@@ -35,7 +36,7 @@ export default async function ProfilePage() {
       </h2>
       {!isStaff && !isTeacher && (
         <p className="mt-1 text-sm text-[var(--color-muted)]">
-          البريد الحالي: {user.email} (لا يمكن تغييره من هنا)
+          البريد الحالي: {user.email} — تغيير البريد يحتاج تأكيد البريد الجديد.
         </p>
       )}
       {isTeacher && (
@@ -46,10 +47,12 @@ export default async function ProfilePage() {
       )}
       <ProfileForm
         defaultName={user.name ?? ""}
-        defaultEmail={isStaff ? (user.email ?? "") : undefined}
+        defaultEmail={user.email ?? ""}
+        defaultPhone={user.student_number ?? ""}
         defaultRole={isStaff ? (user.role ?? "STUDENT") : undefined}
         canChangeRole={isAdmin}
       />
+      {session.user.role === "STUDENT" && <DeleteOwnAccount />}
       {isTeacher ? (
         <TeacherPublicProfileForm defaultSubject={teacherSubject} defaultAvatarUrl={teacherAvatar} />
       ) : null}

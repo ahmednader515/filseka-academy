@@ -1,5 +1,6 @@
+import { RetryNotification } from "./RetryNotification";
 import Link from "next/link";
-import { getServerSession } from "next-auth";
+import { getServerSession } from "@/lib/session";
 import { redirect } from "next/navigation";
 import { authOptions } from "@/lib/auth";
 import { getLocaleFromCookie } from "@/lib/i18n/server";
@@ -24,7 +25,7 @@ export default async function ContactInbox({ searchParams }: { searchParams: Pro
     {result.error ? <p role="alert" className="rounded-xl border border-red-400/40 p-5 text-red-200">{text("تعذر تحميل الرسائل. يرجى تحديث الصفحة والمحاولة مرة أخرى.", "Could not load inquiries. Refresh the page to try again.")}</p> : result.items.length ? <div className="grid gap-4">{result.items.slice(0, 25).map((item) => <article key={item.id} className="min-w-0 rounded-2xl border border-white/15 bg-white/5 p-5">
       <div className="flex flex-wrap items-start justify-between gap-3"><div><h3 className="text-lg font-bold [overflow-wrap:anywhere]">{item.name}</h3><p className="mt-1 text-sm text-rose-300">{interestLabel(item.interest)}</p></div><time className="text-xs text-[var(--color-muted)]" dateTime={new Date(item.created_at).toISOString()}>{new Intl.DateTimeFormat(ar ? "ar-EG" : "en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Cairo" }).format(new Date(item.created_at))}</time></div>
       <p className="my-5 whitespace-pre-wrap text-sm leading-8 [overflow-wrap:anywhere]">{item.message}</p><div className="flex flex-wrap gap-4 text-sm"><a href={`mailto:${item.email}`} className="text-rose-200 underline [overflow-wrap:anywhere]"><bdi>{item.email}</bdi></a>{item.phone && <a href={`tel:${item.phone.replace(/[^+\d]/g, "")}`} className="text-rose-200 underline"><bdi>{item.phone}</bdi></a>}</div><p className="mt-4 text-xs text-[var(--color-muted)]">{text("رقم الاستفسار:", "Reference:")} <bdi>{item.id}</bdi></p>
-    </article>)}</div> : <p className="rounded-xl border border-dashed border-white/20 p-10 text-center text-[var(--color-muted)]">{text("لا توجد رسائل في هذه الصفحة.", "No inquiries on this page.")}</p>}
+    <RetryNotification inquiryId={item.id} /></article>)}</div> : <p className="rounded-xl border border-dashed border-white/20 p-10 text-center text-[var(--color-muted)]">{text("لا توجد رسائل في هذه الصفحة.", "No inquiries on this page.")}</p>}
     <nav className="mt-6 flex items-center gap-4 text-sm" aria-label={text("صفحات الرسائل", "Inquiry pages")}>{page > 1 && <Link href={`/dashboard/contact?page=${page - 1}`} className="rounded-xl border border-white/20 px-4 py-2">{text("السابق", "Previous")}</Link>}<span>{text("صفحة", "Page")} {page}</span>{result.items.length > 25 && <Link href={`/dashboard/contact?page=${page + 1}`} className="rounded-xl border border-white/20 px-4 py-2">{text("التالي", "Next")}</Link>}</nav>
   </section>;
 }

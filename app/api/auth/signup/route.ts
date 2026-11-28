@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { hash } from "bcryptjs";
 import { getUserByEmail, createUser } from "@/lib/db";
+import { isAllowedRequestOrigin } from "@/lib/request-origin";
+import { issueAccountToken } from "@/lib/account-tokens";
 import { z } from "zod";
 
 function digitsOnly(s: string): string {
@@ -9,8 +11,8 @@ function digitsOnly(s: string): string {
 
 const signupSchema = z
   .object({
-    email: z.string().email("بريد إلكتروني غير صالح"),
-    password: z.string().min(6, "كلمة المرور 6 أحرف على الأقل"),
+    email: z.string().trim().toLowerCase().email("بريد إلكتروني غير صالح"),
+    password: z.string().max(128).min(8, "كلمة المرور 8 أحرف على الأقل"),
     name: z.string().min(2, "الاسم حرفين على الأقل"),
     student_number: z.string().min(1, "رقم الهاتف مطلوب"),
     guardian_number: z.string().optional(),
@@ -21,6 +23,7 @@ const signupSchema = z
   );
 
 export async function POST(request: NextRequest) {
+  if (!isAllowedRequestOrigin(request)) return NextResponse.json({ error: "INVALID_ORIGIN" }, { status: 403 });
   try {
     const body = await request.json();
     const parsed = signupSchema.safeParse(body);
@@ -41,35 +44,20 @@ export async function POST(request: NextRequest) {
     }
 
     const passwordHash = await hash(password, 12);
-    await createUser({
+    const user = await createUser({
       email,
       password_hash: passwordHash,
       name,
       role: "STUDENT",
+      email_verification_required: true,
       student_number: student_number.trim(),
       guardian_number: guardian_number?.trim() || null,
     });
 
-    return NextResponse.json({ success: true });
+    await issueAccountToken(user, "verify");
+    return NextResponse.json({ success: true, requiresVerification: true });
   } catch (e) {
-    console.error("Signup error:", e);
-    const message = e instanceof Error ? e.message : String(e);
-    const isVercel = !!process.env.VERCEL;
-    let userMessage = "حدث خطأ أثناء إنشاء الحساب.";
-    if (message.includes("DATABASE_URL") || message.includes("Environment variable not found")) {
-      userMessage = isVercel
-        ? "قاعدة البيانات غير مضبوطة على السيرفر. في Vercel: Settings → Environment Variables → أضف DATABASE_URL (رابط Neon أو Supabase) ثم أعد النشر. للتحقق: افتح /api/health"
-        : "لم يتم ضبط قاعدة البيانات. أنشئ ملف .env وأضف DATABASE_URL ثم نفّذ: npm run db:push";
-    } else if (message.includes("does not exist") || message.includes("Unknown table") || message.includes("relation") || message.includes("P1001") || message.includes("P2021") || message.includes("Can't reach")) {
-      userMessage = isVercel
-        ? "الاتصال بقاعدة البيانات فشل. تأكد أن DATABASE_URL على Vercel يشير إلى قاعدة سحابية (Neon/Supabase) وليس localhost، ثم أعد النشر. للتحقق: افتح /api/health"
-        : "جدول المستخدمين غير موجود أو قاعدة البيانات غير متصلة. افتح لوحة Neon → SQL Editor، انسخ محتوى ملف scripts/init-neon-database.sql ونفّذه مرة واحدة لإنشاء الجداول.";
-    } else if (process.env.NODE_ENV === "development" && message) {
-      userMessage = message;
-    }
-    return NextResponse.json(
-      { error: userMessage },
-      { status: 500 }
-    );
+    console.error("Signup failed", { code: (e as { code?: string })?.code });
+    return NextResponse.json({ error: "تعذر إنشاء الحساب حالياً. حاول مرة أخرى أو تواصل مع الدعم." }, { status: 503 });
   }
 }

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getServerSession } from "next-auth";
+import { getServerSession } from "@/lib/session";
 import { authOptions } from "@/lib/auth";
 import { deleteSubscriptionPlan, updateSubscriptionPlan } from "@/lib/db";
 import type { SubscriptionDurationKind } from "@/lib/types";

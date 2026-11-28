@@ -1,4 +1,4 @@
-import { getServerSession } from "next-auth";
+import { getServerSession } from "@/lib/session";
 import { redirect } from "next/navigation";
 import { authOptions } from "@/lib/auth";
 import { HomepageSettingsForm } from "./HomepageSettingsForm";
@@ -25,6 +25,7 @@ export default async function DashboardHomepageSettingsPage() {
           "Manage homepage text in Arabic and English.",
         )}
       </p>
+      <a className="my-5 block underline" href="/dashboard/settings/site">إعدادات الهوية والصور والتواصل والصفحات وSEO</a>
       <HomepageSoundSettings initial={await getHomepageSound()} />
       <HomepageSettingsForm initialSettings={settings} />
     </div>

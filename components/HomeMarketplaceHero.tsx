@@ -20,7 +20,7 @@ export function HomeMarketplaceHero({ title, subtitle, ctaLabel, eyebrow, locale
   ];
   return (
     <section className="academy-studio-hero academy-neon-section" aria-label={title}>
-      <Image src="/background.png" alt="" fill priority sizes="100vw" className="academy-studio-scene" />
+      <Image src="/api/site-assets/heroBackground" unoptimized alt="" fill priority sizes="100vw" className="academy-studio-scene" />
       <div className="academy-studio-shade" aria-hidden="true" />
       <div className="academy-hero-copy" dir={ar ? "rtl" : "ltr"}>
         <p className="sr-only">{eyebrow}</p>

@@ -29,7 +29,7 @@ export function LoginScene({ children }: { children: React.ReactNode }) {
     </svg>
     <div className="login-composition">
       <aside className="login-brand" dir={ar ? "rtl" : "ltr"}>
-        <Link href="/" aria-label={ar ? "الصفحة الرئيسية" : "Homepage"}><Image src="/logo-1.png" alt="في السكة أكاديمي — Filsaka Academy" width={1774} height={887} priority className="login-brand-logo" /></Link>
+        <Link href="/" aria-label={ar ? "الصفحة الرئيسية" : "Homepage"}><Image src="/api/site-assets/logo" unoptimized alt="في السكة أكاديمي — Filsaka Academy" width={1774} height={887} priority className="login-brand-logo" /></Link>
         <div className="login-brand-tagline"><span className="login-soundwave" aria-hidden="true">▂▅▃█▂▆▂</span><p>{ar ? <>منصة التدريب المتخصصة في<br />الإعلام والإذاعة والبودكاست</> : <>Specialist training in<br />media, radio & podcasting</>}</p><span className="login-soundwave" aria-hidden="true">▂▆▂█▃▅▂</span></div>
       </aside>
       {children}

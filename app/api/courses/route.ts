@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getServerSession } from "next-auth";
+import { getServerSession } from "@/lib/session";
 import { authOptions } from "@/lib/auth";
 import {
   getCoursesPublished,
@@ -18,7 +18,7 @@ import {
 export async function GET() {
   try {
     const courses = await getCoursesPublished(true);
-    return NextResponse.json(courses);
+    return NextResponse.json(courses, { headers: { "Cache-Control": "public, max-age=0, s-maxage=60, stale-while-revalidate=120" } });
   } catch (error) {
     console.error("API courses:", error);
     return NextResponse.json(

@@ -1,4 +1,4 @@
-import { getServerSession } from "next-auth";
+import { getServerSession } from "@/lib/session";
 import { redirect } from "next/navigation";
 import { authOptions } from "@/lib/auth";
 import { getHomepageSettings, getUserById } from "@/lib/db";
@@ -68,9 +68,9 @@ export default async function AddBalancePage() {
     getUserById(session.user.id),
   ]);
 
-  const walletNumber = settings.addBalanceWalletNumber?.trim() || "01023005622";
+  const walletNumber = settings.addBalanceWalletNumber?.trim() || "";
   const instapayAddress = settings.addBalanceInstapayAddress?.trim() || "";
-  const whatsappNumber = toWhatsAppDigits(settings.addBalanceWhatsappNumber) || "966553612356";
+  const whatsappNumber = toWhatsAppDigits(settings.addBalanceWhatsappNumber);
   const pageTitle = resolveAddBalanceCopy(locale, settings.addBalanceTitle, settings.addBalanceTitleEn, t, "title");
   const pageSubtitle = resolveAddBalanceCopy(
     locale,

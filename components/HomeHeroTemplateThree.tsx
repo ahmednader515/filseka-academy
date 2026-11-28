@@ -58,7 +58,7 @@ export function HomeHeroTemplateThree({
         loop
         playsInline
         preload="auto"
-        poster="/logo.png"
+        poster="/api/site-assets/logo"
         aria-hidden="true"
       >
         <source src="/logo.MP4" type="video/mp4" />

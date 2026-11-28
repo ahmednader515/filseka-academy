@@ -1,4 +1,5 @@
 "use client";
+import { DashboardDialog } from "@/components/DashboardDialog";
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -66,6 +67,8 @@ export function TeachersAdminClient({
   const t = useT();
   const Ta = "dashboard.teachersAdmin";
   const { dir, thClass } = useDashboardTable();
+  const [deleteTeacher, setDeleteTeacher] = useState<TeacherRow | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const [enabled, setEnabled] = useState(initialEnabled);
   const [teachers, setTeachers] = useState(initialTeachers);
   const [toggleLoading, setToggleLoading] = useState(false);
@@ -221,8 +224,7 @@ export function TeachersAdminClient({
   }
 
   async function removeTeacher(teacher: TeacherRow) {
-    const ok = window.confirm(fillMessage(t(`${Ta}.confirmDeleteTeacher`), { name: teacher.name }));
-    if (!ok) return;
+    setDeleting(true);
     setError("");
     setSuccess("");
     const res = await fetch(`/api/dashboard/teachers/${encodeURIComponent(teacher.id)}`, {
@@ -231,9 +233,12 @@ export function TeachersAdminClient({
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
+      setDeleting(false);
       setError(data.error ?? t(`${Ta}.deleteFailed`));
       return;
     }
+    setDeleting(false);
+    setDeleteTeacher(null);
     setSuccess(t(`${Ta}.deleteSuccess`));
     if (editingId === teacher.id) closeEdit();
     await reloadTeachers();
@@ -304,6 +309,7 @@ export function TeachersAdminClient({
 
   return (
     <div className="space-y-8">
+      {deleteTeacher && <DashboardDialog label="حذف المدرب" onDismiss={() => !deleting && setDeleteTeacher(null)} size="sm" surface><h2 className="text-xl font-bold">حذف المدرب</h2><p className="my-5">{fillMessage(t(`${Ta}.confirmDeleteTeacher`), { name: deleteTeacher.name })}</p><button disabled={deleting} className="rounded bg-red-600 px-4 py-2" onClick={() => removeTeacher(deleteTeacher)}>حذف نهائي</button><button disabled={deleting} className="mx-4" onClick={() => setDeleteTeacher(null)}>إلغاء</button>{error && <p role="alert">{error}</p>}</DashboardDialog>}
       <div className="rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface)] p-6 shadow-[var(--shadow-card)]">
         <h2 className="text-lg font-semibold text-[var(--color-foreground)]">{t(`${Ta}.multiTeachersTitle`)}</h2>
         <p className="mt-2 text-sm text-[var(--color-muted)]">{t(`${Ta}.multiTeachersIntro`)}</p>
@@ -540,7 +546,7 @@ export function TeachersAdminClient({
                             </button>
                             <button
                               type="button"
-                              onClick={() => void removeTeacher(row)}
+                              onClick={() => setDeleteTeacher(row)}
                               className="rounded-[var(--radius-btn)] border border-red-500/40 px-3 py-1 text-xs font-medium text-red-600 hover:bg-red-500/10 dark:text-red-400"
                             >
                               {t(`${Ta}.delete`)}

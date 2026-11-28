@@ -18,7 +18,7 @@
 .search input::placeholder { color: #a98498; }
 .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; }
 .card { display: flex; flex-direction: column; min-width: 0; overflow: hidden; scroll-margin-top: 110px; border: 1px solid #9d284c; border-radius: 20px; background: radial-gradient(ellipse at top right, #590e2d33, transparent 70%), linear-gradient(135deg, #1f0e18, #0c080c); box-shadow: inset 0 1px 8px #ff477322, 0 8px 24px #0003; }
-.image, .placeholder { width: 100%; aspect-ratio: 16 / 9; border-bottom: 1px solid #6b263c; object-fit: cover; }
+.image, .placeholder { width: 100%; aspect-ratio: 16 / 9; border-bottom: 1px solid #6b263c; object-fit: contain; }
 .placeholder { display: grid; place-items: center; background: radial-gradient(ellipse, #660b2b77, #160c12); }
 .placeholder svg { width: 55px; height: 55px; color: #e18ca8; }
 .cardBody { display: flex; flex: 1; flex-direction: column; padding: 22px; }

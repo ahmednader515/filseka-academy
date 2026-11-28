@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getServerSession } from "next-auth";
+import { getServerSession } from "@/lib/session";
 import { hash } from "bcryptjs";
 import { authOptions } from "@/lib/auth";
 import { createUser, getTeachersFeatureEnabled, getUserByEmail, getUsersByRole } from "@/lib/db";

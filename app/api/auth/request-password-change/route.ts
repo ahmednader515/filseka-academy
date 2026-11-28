@@ -1,59 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
-import { hash } from "bcryptjs";
-import { getUserByEmailOrPhone, createPasswordChangeRequest } from "@/lib/db";
-
-/**
- * طلب تغيير كلمة المرور (نسيان كلمة المرور).
- * لا نتحقق من كلمة المرور الحالية — المستخدم ناسيها. نكتفي بالبريد/الرقم وكلمة المرور الجديدة.
- */
+import { getUserByEmailOrPhone } from "@/lib/db";
+import { issueAccountToken } from "@/lib/account-tokens";
+import { isAllowedRequestOrigin } from "@/lib/request-origin";
 export async function POST(request: NextRequest) {
+  if (!isAllowedRequestOrigin(request)) return NextResponse.json({ error: "INVALID_ORIGIN" }, { status: 403 });
   try {
     const body = await request.json();
-    const emailOrPhone = typeof body.emailOrPhone === "string" ? body.emailOrPhone.trim() : "";
-    const oldPassword = typeof body.oldPassword === "string" ? body.oldPassword.trim() : "";
-    const newPassword = typeof body.newPassword === "string" ? body.newPassword : "";
-
-    if (!emailOrPhone || !newPassword) {
-      return NextResponse.json(
-        { error: "البريد/رقم الهاتف وكلمة المرور الجديدة مطلوبة" },
-        { status: 400 }
-      );
-    }
-
-    if (newPassword.length < 6) {
-      return NextResponse.json(
-        { error: "كلمة المرور الجديدة يجب أن تكون 6 أحرف على الأقل" },
-        { status: 400 }
-      );
-    }
-
-    const user = await getUserByEmailOrPhone(emailOrPhone);
-    if (!user) {
-      return NextResponse.json(
-        { error: "البريد الإلكتروني أو رقم الهاتف غير مسجّل" },
-        { status: 400 }
-      );
-    }
-
-    const newPasswordHash = await hash(newPassword, 12);
-    await createPasswordChangeRequest(
-      user.id,
-      newPasswordHash,
-      emailOrPhone,
-      oldPassword || null,
-      newPassword
-    );
-
-    return NextResponse.json({ success: true });
-  } catch (e) {
-    console.error("request-password-change:", e);
-    const msg = e instanceof Error ? e.message : String(e);
-    if (msg.includes("PasswordChangeRequest") || msg.includes("does not exist") || msg.includes("relation")) {
-      return NextResponse.json(
-        { error: "جدول طلبات تغيير كلمة المرور غير موجود. شغّل سكربت scripts/add-password-change-requests.sql على Neon." },
-        { status: 500 }
-      );
-    }
-    return NextResponse.json({ error: "حدث خطأ أثناء إرسال الطلب" }, { status: 500 });
-  }
+    const identifier = String(body.email ?? body.emailOrPhone ?? "").trim().slice(0, 254);
+    if (!identifier) return NextResponse.json({ error: "أدخل بريدك الإلكتروني" }, { status: 400 });
+    const user = await getUserByEmailOrPhone(identifier);
+    if (user) await issueAccountToken(user, "reset");
+    return NextResponse.json({ success: true, message: "إذا كان الحساب مسجلاً، سيصلك رابط استرجاع كلمة المرور عبر البريد." });
+  } catch { return NextResponse.json({ error: "تعذر إرسال الطلب. حاول لاحقاً." }, { status: 503 }); }
 }

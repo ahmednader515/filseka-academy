@@ -1169,3 +1169,11 @@ body:has(.platform-shell) { overflow-x: clip; }
 }
 @media (prefers-reduced-motion: reduce) { .academy-category-progress span { transition: none; } }
 /* Category photo carousel ready. */
+
+.site-rich-text { line-height: 1.9; white-space: pre-line; }
+.site-rich-text p { margin: 1em 0; }
+.site-rich-text h2 { font-size: 1.5rem; font-weight: 700; margin: 1.5em 0 .5em; }
+.site-rich-text h3 { font-size: 1.25rem; font-weight: 700; margin: 1em 0 .5em; }
+.site-rich-text ul { list-style: disc; padding-inline-start: 1.5rem; }
+.site-rich-text ol { list-style: decimal; padding-inline-start: 1.5rem; }
+.site-rich-text a { text-decoration: underline; }

@@ -152,8 +152,8 @@ export function TeacherCoursesSearch({
       <div className="mb-8">
         <label htmlFor={inputId} className="sr-only">
           {groupByCategory
-            ? t("courses.teacherCoursesSearchLabel", "Search teacher courses")
-            : t("courses.allCoursesSearchLabel", "Search courses")}
+            ? t("courses.teacherCoursesSearchLabel", "ابحث في كورسات المدرب")
+            : t("courses.allCoursesSearchLabel", "ابحث في الكورسات")}
         </label>
         <input
           id={inputId}

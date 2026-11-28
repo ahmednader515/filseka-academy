@@ -24,7 +24,7 @@ SET
   add_balance_instapay_method_title = COALESCE(add_balance_instapay_method_title, 'إنستا باي'),
   add_balance_instapay_transfer_instruction = COALESCE(add_balance_instapay_transfer_instruction, 'قم بتحويل المبلغ المطلوب إلى عنوان إنستا باي التالي:'),
   add_balance_confirmation_note = COALESCE(add_balance_confirmation_note, 'بعد التحويل، يجب إرسال صورة تأكيد التحويل على واتساب على الرقم'),
-  add_balance_whatsapp_number = COALESCE(add_balance_whatsapp_number, '966553612356'),
+  add_balance_whatsapp_number = COALESCE(add_balance_whatsapp_number, ''),
   add_balance_whatsapp_button_text = COALESCE(add_balance_whatsapp_button_text, 'إرسال صورة التأكيد على واتساب'),
   add_balance_waiting_note = COALESCE(add_balance_waiting_note, 'بعد إرسال صورة التأكيد، يكون رصيدك في انتظار وصوله إلى حسابك. سيتم إضافة الرصيد خلال أقرب وقت.')
 WHERE id = 'default';

@@ -1,8 +1,10 @@
-import { getServerSession } from "next-auth";
+import { getServerSession } from "@/lib/session";
 import { redirect } from "next/navigation";
 import { authOptions } from "@/lib/auth";
 import { StudentDashboardShell } from "./StudentDashboardShell";
 import { AdminDashboardShell } from "./AdminDashboardShell";
+
+export const metadata = { robots: { index: false, follow: false } };
 
 export default async function DashboardLayout({
   children,

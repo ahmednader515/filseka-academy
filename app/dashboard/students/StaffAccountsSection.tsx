@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { DashboardDialog } from "@/components/DashboardDialog";
 import { useT } from "@/components/LocaleProvider";
 import { useDashboardTable, formatAccountCreatedAt } from "@/lib/i18n/dashboard-table";
 import { fillMessage } from "@/lib/i18n/interpolate";
@@ -33,6 +34,7 @@ export function StaffAccountsSection({
   const t = useT();
   const { dir, thClassCompact, locale } = useDashboardTable();
   const router = useRouter();
+  const [deleteUser, setDeleteUser] = useState<UserRow | null>(null);
   const [editUser, setEditUser] = useState<UserRow | null>(null);
   const [editName, setEditName] = useState("");
   const [editEmail, setEditEmail] = useState("");
@@ -88,12 +90,6 @@ export function StaffAccountsSection({
       setError(t("dashboard.studentsPage.cannotDeleteSelf", "لا يمكن حذف حسابك الحالي"));
       return;
     }
-    const ok = window.confirm(
-      fillMessage(t("dashboard.studentsPage.confirmDeleteAccount", "حذف الحساب «{name}» نهائياً؟ لا يمكن التراجع."), {
-        name: u.name ?? u.email ?? u.id,
-      }),
-    );
-    if (!ok) return;
     setError("");
     setDeletingId(u.id);
     const res = await fetch(`/api/dashboard/students/${u.id}`, { method: "DELETE" });
@@ -104,6 +100,7 @@ export function StaffAccountsSection({
       return;
     }
     if (editUser?.id === u.id) setEditUser(null);
+    setDeleteUser(null);
     router.refresh();
   }
 
@@ -116,6 +113,7 @@ export function StaffAccountsSection({
       <h3 className="mb-4 text-lg font-semibold text-[var(--color-foreground)]">
         {t("dashboard.studentsPage.staffTableTitle", "Admin and assistant admin accounts")}
       </h3>
+      {deleteUser && <DashboardDialog label="حذف الحساب" onDismiss={() => !deletingId && setDeleteUser(null)} size="sm" surface><h2 className="text-xl font-bold">حذف الحساب</h2><p className="my-5">{fillMessage(t("dashboard.studentsPage.confirmDeleteAccount"), { name: deleteUser.name || deleteUser.email || "" })}</p><button disabled={!!deletingId} className="rounded bg-red-600 px-4 py-2" onClick={() => handleDelete(deleteUser)}>حذف نهائي</button><button className="mx-4" onClick={() => setDeleteUser(null)}>إلغاء</button>{error && <p role="alert">{error}</p>}</DashboardDialog>}
       {error && !editUser ? (
         <p className="mb-3 text-sm text-red-600 dark:text-red-400">{error}</p>
       ) : null}
@@ -152,7 +150,7 @@ export function StaffAccountsSection({
                 <td className="py-2 px-3">
                   <button
                     type="button"
-                    onClick={() => void handleDelete(u)}
+                    onClick={() => setDeleteUser(u)}
                     disabled={deletingId === u.id || u.id === currentUserId}
                     className="text-sm font-medium text-red-600 hover:underline disabled:opacity-50 dark:text-red-400"
                   >

@@ -1,6 +1,7 @@
 import type { NextAuthOptions } from "next-auth";
 import { decode as defaultJwtDecode } from "next-auth/jwt";
 import CredentialsProvider from "next-auth/providers/credentials";
+import { requiresEmailVerification } from "@/lib/account-tokens";
 import { compare } from "bcryptjs";
 import { randomUUID } from "crypto";
 import { getUserByEmailOrPhone, getCurrentSessionId, setCurrentSessionId } from "@/lib/db";
@@ -42,6 +43,7 @@ export const authOptions: NextAuthOptions = {
         if (!user) return null;
         const ok = await compare(credentials.password, user.password_hash);
         if (!ok) return null;
+        if (await requiresEmailVerification(user.id)) throw new Error("EMAIL_NOT_VERIFIED");
         const existingSessionId = await getCurrentSessionId(user.id);
         if (existingSessionId != null && existingSessionId !== "") {
           throw new Error(CONCURRENT_SESSION_ERROR);
@@ -75,7 +77,7 @@ export const authOptions: NextAuthOptions = {
         const { getCurrentSessionId: getSessionId } = await import("@/lib/db");
         const dbSessionId = await getSessionId((session.user as { id: string }).id);
         const sessionMismatch = !dbSessionId || dbSessionId.trim() === "" || dbSessionId !== token.sessionId;
-        if (token.sessionId && sessionMismatch) {
+        if (!token.sessionId || sessionMismatch) {
           (session as { forceLogout?: boolean }).forceLogout = true;
         }
       }

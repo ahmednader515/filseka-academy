@@ -3,7 +3,6 @@ import {
   HOMEPAGE_PODCASTS,
   HOMEPAGE_PODCOURSES,
 } from "@/lib/homepage-editorial-content";
-import { HOMEPAGE_DEMO_INSTRUCTORS } from "@/lib/homepage-demo-instructors";
 
 export type HomepageCopyLocale = "ar" | "en";
 export type HomepageCopyValue = { ar: string; en: string };
@@ -167,10 +166,6 @@ for (const [id, value, ar, en] of milestoneDefaults) {
   baseFields.push({ key: `milestone.${id}.value`, group: "Achievements", ar: value, en: value, labelAr: `قيمة: ${ar}`, labelEn: `${en}: value` });
   baseFields.push({ key: `milestone.${id}.label`, group: "Achievements", ar, en, labelAr: `وصف: ${ar}`, labelEn: `${en}: label` });
 }
-HOMEPAGE_DEMO_INSTRUCTORS.forEach((teacher, index) => {
-  baseFields.push({ key: `demoTeacher.${teacher.id}.name`, group: "Teachers", ar: teacher.name, en: teacher.nameEn, labelAr: `المدرب التجريبي ${index + 1} · الاسم`, labelEn: `Demo instructor ${index + 1} · name` });
-  baseFields.push({ key: `demoTeacher.${teacher.id}.subject`, group: "Teachers", ar: teacher.teacherSubject, en: teacher.teacherSubjectEn, labelAr: `المدرب التجريبي ${index + 1} · التخصص`, labelEn: `Demo instructor ${index + 1} · subject` });
-});
 export const HOMEPAGE_COPY_FIELDS = baseFields;
 
 export function parseHomepageCopy(value: string | null | undefined): HomepageCopyMap {

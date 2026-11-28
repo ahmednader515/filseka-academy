@@ -14,6 +14,9 @@ export type TeacherPublic = {
   teacherSubject: string | null;
   teacherAvatarUrl: string | null;
   courses: TeacherCardCourse[];
+  specialty?: string;
+  bio?: { ar: string; en: string };
+  social?: Record<string, string>;
   nameEn?: string;
   teacherSubjectEn?: string;
   isDemo?: boolean;
@@ -38,7 +41,7 @@ function specialtyIcon(subject: string): AcademyIconName {
   return "mentor";
 }
 
-export function TeachersBrowseClient({ initialTeachers: records }: { initialTeachers: TeacherPublic[] }) {
+export function TeachersBrowseClient({ initialTeachers: records, specialtyOptions }: { initialTeachers: TeacherPublic[]; specialtyOptions: string[] }) {
   const ar = useLocale() === "ar";
   const initialTeachers = useMemo(() => records.map((teacher) => ({
     ...teacher,
@@ -54,7 +57,7 @@ export function TeachersBrowseClient({ initialTeachers: records }: { initialTeac
   const filterTrack = useRef<HTMLDivElement>(null);
   const filterTrackId = useId();
   const [filterScroll, setFilterScroll] = useState({ previous: false, next: false });
-  const specialties = useMemo(() => [...new Set(initialTeachers.map((teacher) => teacher.teacherSubject?.trim()).filter((subject): subject is string => !!subject))].sort((a, b) => a.localeCompare(b, ar ? "ar" : "en")), [initialTeachers, ar]);
+  const specialties = specialtyOptions;
   useEffect(() => {
     const track = filterTrack.current;
     if (!track) return;
@@ -88,7 +91,7 @@ export function TeachersBrowseClient({ initialTeachers: records }: { initialTeac
     const search = normalizeSearch(query);
     return initialTeachers.filter((teacher) => {
       const matchesQuery = !search || normalizeSearch([teacher.name, teacher.teacherSubject, ...teacher.courses.map((course) => course.title)].join(" ")).includes(search);
-      const matchesSubject = !subjects.length || subjects.includes(teacher.teacherSubject?.trim() || "");
+      const matchesSubject = !subjects.length || subjects.includes(teacher.specialty || teacher.teacherSubject?.trim() || "");
       const matchesCourses = availability === "all" || (availability === "available" ? teacher.courses.length > 0 : teacher.courses.length === 0);
       return matchesQuery && matchesSubject && matchesCourses;
     }).sort((a, b) => (sort === "courses" ? b.courses.length - a.courses.length : 0) || a.name.localeCompare(b.name, ar ? "ar" : "en"));
@@ -99,7 +102,7 @@ export function TeachersBrowseClient({ initialTeachers: records }: { initialTeac
 
   return <div className={styles.page} dir={ar ? "rtl" : "ltr"}>
     <header className={styles.hero}>
-      <Image src="/background.png" alt="" fill priority sizes="100vw" className={styles.heroImage} />
+      <Image src="/api/site-assets/teachersBackground" unoptimized alt="" fill priority sizes="100vw" className={styles.heroImage} />
       <div className={styles.heroContent}>
         <nav className={styles.breadcrumb} aria-label={ar ? "مسار التنقل" : "Breadcrumb"}><Link href="/">{ar ? "الرئيسية" : "Home"}</Link><span aria-hidden="true">/</span><span aria-current="page">{ar ? "المدربون" : "Trainers"}</span></nav>
         <div className={styles.heading}><span className={styles.headingIcon}><AcademyIcon name="users" /></span><div><h1>{ar ? "المدربون" : "Our trainers"}</h1><span className={styles.underline} aria-hidden="true" /></div></div>
@@ -137,10 +140,10 @@ export function TeachersBrowseClient({ initialTeachers: records }: { initialTeac
             <div className={styles.portrait}>
               {teacher.isDemo && teacher.demoAvatarPosition ? <span className={styles.demoPhoto} style={{ backgroundImage: `url("${teacher.teacherAvatarUrl}")`, backgroundPosition: teacher.demoAvatarPosition }} aria-hidden="true" /> : <>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={teacher.teacherAvatarUrl || "/teacher-avatar.svg"} alt="" loading="lazy" />
+              <img src={teacher.teacherAvatarUrl || "/teacher-avatar.svg"} alt={teacher.name} loading="lazy" />
               </>}
               {teacher.isDemo && <span className={styles.demoBadge}>{ar ? "تجريبي" : "Demo"}</span>}
-              <div className={styles.identity}><h2>{teacher.name}</h2><p>{teacher.teacherSubject || (ar ? "مدرب بالأكاديمية" : "Academy trainer")}</p></div>
+              <div className={styles.identity}><h2>{teacher.name}</h2><p>{teacher.teacherSubject || (ar ? "مدرب بالأكاديمية" : "Academy trainer")}</p>{teacher.bio && <p className="my-3 whitespace-pre-line">{teacher.bio[ar ? "ar" : "en"] || teacher.bio.ar}</p>}{teacher.social && <div className="my-3 flex flex-wrap gap-3">{Object.entries(teacher.social).filter(([,href]) => !!href).map(([name,href]) => <a key={name} href={href} target="_blank" rel="noopener noreferrer" className="underline">{name}</a>)}</div>}</div>
             </div>
             <div className={styles.cardBody}>
               <div className={styles.courseTags}>{teacher.courses.slice(0, 2).map((course) => <Link key={course.id} href={`/courses/${encodeURIComponent(course.slug)}`}>{course.title}</Link>)}{!teacher.courses.length && <span>{ar ? "لا توجد كورسات متاحة حاليًا" : "No courses available yet"}</span>}</div>

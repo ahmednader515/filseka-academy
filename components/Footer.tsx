@@ -1,3 +1,4 @@
+import { getSiteContent } from "@/lib/site-content";
 import Link from "next/link";
 import Image from "next/image";
 import { getLocaleFromCookie, getServerTranslator } from "@/lib/i18n/server";
@@ -15,11 +16,12 @@ export async function Footer({
   footerCopyright?: string;
 }) {
   const [t, locale] = await Promise.all([getServerTranslator(), getLocaleFromCookie()]);
+  const site = await getSiteContent();
   const defaultTitle = t("footer.defaultTitle", "Filseka Academy");
   const defaultTagline = t("footer.defaultTagline", "تعلم بأسلوب حديث ومنهجية واضحة");
   const defaultCopyright = t("footer.defaultCopyright", "Filseka Academy. جميع الحقوق محفوظة.");
   const year = new Date().getFullYear();
-  const brand = footerTitle?.trim() || defaultTitle;
+  const brand = site.name || footerTitle?.trim() || defaultTitle;
   const copyrightText = footerCopyright?.trim() || defaultCopyright;
 
   const groups = [
@@ -47,7 +49,7 @@ export async function Footer({
         <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1.25fr] lg:gap-16">
           <div className="max-w-sm">
             <Link href="/" className="inline-flex items-center gap-3" aria-label={brand}>
-              <Image src="/logo-1.png" alt={brand} width={220} height={110} sizes="220px" className="h-auto w-[220px] max-w-full object-contain" />
+              <Image src="/api/site-assets/logo" unoptimized alt={brand} width={220} height={110} sizes="220px" className="h-auto w-[220px] max-w-full object-contain" />
             </Link>
             <p className="mt-4 max-w-xs text-sm leading-7 text-white/55">
               {footerTagline?.trim() || defaultTagline}
@@ -71,6 +73,7 @@ export async function Footer({
 
           <div>
             <p className="text-sm font-bold text-white">{copy.footerCalloutTitle}</p>
+            <address className="my-4 grid gap-3 text-sm not-italic">{site.email && <a href={`mailto:${site.email}`}>{site.email}</a>}{site.phone && <a href={`tel:${site.phone.replace(/[^+\d]/g, "")}`} dir="ltr">{site.phone}</a>}{site.whatsapp && <a href={`https://wa.me/${site.whatsapp.replace(/\D/g, "")}`}>WhatsApp</a>}{site.mapUrl && <a href={site.mapUrl} target="_blank" rel="noopener noreferrer">{site.address[locale] || (locale === "ar" ? "الخريطة" : "Map")}</a>}{Object.entries(site.social).filter(([,href]) => !!href).map(([name,href]) => <a key={name} href={href} target="_blank" rel="noopener noreferrer">{name}</a>)}</address>
             <p className="mt-3 text-sm leading-6 text-white/55">
               {copy.footerCalloutDescription}
             </p>
@@ -82,6 +85,7 @@ export async function Footer({
 
         <div className="mt-12 flex flex-col gap-3 border-t border-white/10 pt-6 text-xs text-white/40 sm:flex-row sm:items-center sm:justify-between">
           <p>© {year} {copyrightText}</p>
+          <div className="flex flex-wrap gap-4">{[ ["terms", "الشروط والأحكام", "Terms"], ["privacy", "الخصوصية", "Privacy"], ["refund", "الاسترجاع", "Refunds"], ["faq", "الأسئلة الشائعة", "FAQ"] ].map(([path, ar, en]) => <Link key={path} href={`/${path}`}>{site.pages[path]?.title[locale] || (locale === "ar" ? ar : en)}</Link>)}</div>
           <Link href="/" className="transition hover:text-white/70">{copy.footerHome}</Link>
         </div>
       </div>

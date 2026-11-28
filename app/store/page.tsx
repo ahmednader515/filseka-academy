@@ -1,4 +1,5 @@
-import { getServerSession } from "next-auth";
+import { pageMetadata } from "@/lib/seo";
+import { getServerSession } from "@/lib/session";
 import { authOptions } from "@/lib/auth";
 import {
   getHomepageSettings,
@@ -52,3 +53,5 @@ export default async function StorePage() {
     </>
   );
 }
+
+export async function generateMetadata() { return pageMetadata("/store", { title: "المكتبة الإعلامية | في السكة أكاديمي" }); }

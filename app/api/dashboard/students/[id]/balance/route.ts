@@ -1,5 +1,8 @@
+import { randomUUID } from "node:crypto";
+import { queueMail } from "@/lib/mail";
+import { siteUrl } from "@/lib/site-content";
 import { NextRequest, NextResponse } from "next/server";
-import { getServerSession } from "next-auth";
+import { getServerSession } from "@/lib/session";
 import { authOptions } from "@/lib/auth";
 import { getUserById, updateUser } from "@/lib/db";
 
@@ -32,6 +35,7 @@ export async function POST(
 
   const newBalance = String(Math.max(0, Number(student.balance) + amount));
   await updateUser(studentId, { balance: newBalance });
+  await queueMail("balance", student.email, { name: student.name, amount: String(amount), url: `${siteUrl()}/dashboard/add-balance` }, `balance:${studentId}:${randomUUID()}`).catch(() => console.error("Balance receipt email pending"));
 
   return NextResponse.json({ success: true });
 }

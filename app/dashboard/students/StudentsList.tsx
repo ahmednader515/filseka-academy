@@ -75,6 +75,7 @@ export function StudentsList({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [enrollError, setEnrollError] = useState("");
+  const [deleteStudent, setDeleteStudent] = useState<Student | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const dash = t("dashboard.studentsPage.dash", "—");
@@ -206,12 +207,6 @@ export function StudentsList({
   }
 
   async function handleDeleteAccount(s: Student) {
-    const ok = window.confirm(
-      fillMessage(t("dashboard.studentsPage.confirmDeleteAccount", "حذف الحساب «{name}» نهائياً؟ لا يمكن التراجع."), {
-        name: s.name,
-      }),
-    );
-    if (!ok) return;
     setError("");
     setDeletingId(s.id);
     const res = await fetch(`/api/dashboard/students/${s.id}`, { method: "DELETE" });
@@ -223,11 +218,13 @@ export function StudentsList({
     }
     if (editStudent?.id === s.id) setEditStudent(null);
     if (coursesStudent?.id === s.id) setCoursesStudent(null);
+    setDeleteStudent(null);
     router.refresh();
   }
 
   return (
     <div>
+      {deleteStudent && <DashboardDialog label="حذف الحساب" onDismiss={() => !deletingId && setDeleteStudent(null)} size="sm" surface><h2 className="text-xl font-bold">حذف الحساب</h2><p className="my-5">{fillMessage(t("dashboard.studentsPage.confirmDeleteAccount", "حذف الحساب «{name}» نهائياً؟ لا يمكن التراجع."), { name: deleteStudent.name })}</p><div className="flex gap-3"><button disabled={!!deletingId} className="rounded bg-red-600 px-4 py-2" onClick={() => handleDeleteAccount(deleteStudent)}>حذف نهائي</button><button disabled={!!deletingId} onClick={() => setDeleteStudent(null)}>إلغاء</button></div>{error && <p role="alert">{error}</p>}</DashboardDialog>}
       <div className="mb-4">
         <label className="block text-sm font-medium text-[var(--color-foreground)]">
           {t(
@@ -318,7 +315,7 @@ export function StudentsList({
                   <td className="p-3">
                     <button
                       type="button"
-                      onClick={() => void handleDeleteAccount(s)}
+                      onClick={() => setDeleteStudent(s)}
                       disabled={deletingId === s.id}
                       className="text-sm font-medium text-red-600 hover:underline disabled:opacity-50 dark:text-red-400"
                     >

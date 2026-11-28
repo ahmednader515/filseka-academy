@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { randomUUID } from "node:crypto";
-import { getServerSession } from "next-auth";
+import { getServerSession } from "@/lib/session";
 import { authOptions } from "@/lib/auth";
 import { getCategoriesForDashboard, createCategory } from "@/lib/db";
 import { categoryInput, generateCategorySlug } from "@/lib/category-validation";

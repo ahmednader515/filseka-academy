@@ -74,6 +74,7 @@ function LoginForm() {
         setLoading(false);
         return;
       }
+      if (res?.error === "EMAIL_NOT_VERIFIED") { setError("فعّل بريدك الإلكتروني أولاً. يمكنك طلب رابط جديد أسفل نموذج الدخول."); setLoading(false); return; }
       if (res?.error) {
         setError(t("auth.login.invalidCredentials", "Email/phone or password is incorrect"));
         setLoading(false);
@@ -169,6 +170,7 @@ function LoginForm() {
           <span>{t("auth.login.noAccount")}</span>
           <Link href="/register"><LoginIcon name="user-plus" />{ar ? "إنشاء حساب جديد" : "Create an account"}</Link>
         </div>
+      <Link className="my-4 block text-center underline" href="/verify-email">إعادة إرسال رابط تفعيل البريد الإلكتروني</Link>
       </section>
     </LoginScene>
   );

@@ -339,6 +339,7 @@ export async function backfillMissingStudentCopyrightCodes(): Promise<void> {
 
 export async function createUser(data: {
   email: string;
+  email_verification_required?: boolean;
   password_hash: string;
   name: string;
   role?: UserRole;
@@ -348,6 +349,8 @@ export async function createUser(data: {
   teacher_avatar_url?: string | null;
 }): Promise<User> {
   const id = generateId();
+  const { ensureAccountTokens } = await import("@/lib/account-tokens");
+  await ensureAccountTokens();
   let usedFallbackInsertWithoutTeacherCols = false;
   if (data.role === "TEACHER") {
     await ensureTeacherAccountDbSchema();
@@ -357,8 +360,8 @@ export async function createUser(data: {
     (data.role ?? "STUDENT") === "STUDENT" ? await allocateUniqueCopyrightCode() : null;
   try {
     await sql`
-      INSERT INTO "User" (id, email, password_hash, name, role, student_number, guardian_number, teacher_subject, teacher_avatar_url, copyright_code)
-      VALUES (${id}, ${data.email}, ${data.password_hash}, ${data.name}, ${data.role ?? "STUDENT"}, ${data.student_number ?? null}, ${data.guardian_number ?? null}, ${data.teacher_subject ?? null}, ${data.teacher_avatar_url ?? null}, ${studentCopyright})
+      INSERT INTO "User" (id, email, password_hash, name, role, student_number, guardian_number, teacher_subject, teacher_avatar_url, copyright_code, email_verification_required)
+      VALUES (${id}, ${data.email}, ${data.password_hash}, ${data.name}, ${data.role ?? "STUDENT"}, ${data.student_number ?? null}, ${data.guardian_number ?? null}, ${data.teacher_subject ?? null}, ${data.teacher_avatar_url ?? null}, ${studentCopyright}, ${data.email_verification_required ?? false})
     `;
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
@@ -369,8 +372,8 @@ export async function createUser(data: {
     if (missingTeacherCols) {
       usedFallbackInsertWithoutTeacherCols = true;
       await sql`
-        INSERT INTO "User" (id, email, password_hash, name, role, student_number, guardian_number, copyright_code)
-        VALUES (${id}, ${data.email}, ${data.password_hash}, ${data.name}, ${data.role ?? "STUDENT"}, ${data.student_number ?? null}, ${data.guardian_number ?? null}, ${studentCopyright})
+        INSERT INTO "User" (id, email, password_hash, name, role, student_number, guardian_number, copyright_code, email_verification_required)
+        VALUES (${id}, ${data.email}, ${data.password_hash}, ${data.name}, ${data.role ?? "STUDENT"}, ${data.student_number ?? null}, ${data.guardian_number ?? null}, ${studentCopyright}, ${data.email_verification_required ?? false})
       `;
     } else {
       throw e;
@@ -427,20 +430,7 @@ export async function updateUser(
 }
 
 // ----- PasswordChangeRequest (طلبات تغيير كلمة المرور) -----
-export async function createPasswordChangeRequest(
-  userId: string,
-  newPasswordHash: string,
-  requestedIdentifier?: string | null,
-  requestedOldPassword?: string | null,
-  requestedNewPasswordPlain?: string | null
-): Promise<string> {
-  const id = generateId();
-  await sql`
-    INSERT INTO "PasswordChangeRequest" (id, user_id, new_password_hash, requested_identifier, requested_old_password, requested_new_password_plain, status)
-    VALUES (${id}, ${userId}, ${newPasswordHash}, ${requestedIdentifier ?? null}, ${requestedOldPassword ?? null}, ${requestedNewPasswordPlain ?? null}, 'pending')
-  `;
-  return id;
-}
+export async function createPasswordChangeRequest(): Promise<string> { throw new Error("Use email password reset links"); }
 
 export async function getPasswordChangeRequests(): Promise<
   Array<{
@@ -459,7 +449,7 @@ export async function getPasswordChangeRequests(): Promise<
   }>
 > {
   const rows = await sql`
-    SELECT r.id, r.user_id, r.new_password_hash, r.requested_identifier, r.requested_old_password, r.requested_new_password_plain, r.status, r.created_at, r.processed_at, r.processed_by_id,
+    SELECT r.id, r.user_id, r.requested_identifier, r.status, r.created_at, r.processed_at, r.processed_by_id,
            u.email as user_email, u.name as user_name
     FROM "PasswordChangeRequest" r
     JOIN "User" u ON u.id = r.user_id
@@ -468,10 +458,10 @@ export async function getPasswordChangeRequests(): Promise<
   return (rows as Record<string, unknown>[]).map((r) => ({
     id: r.id as string,
     userId: r.user_id as string,
-    newPasswordHash: r.new_password_hash as string,
+    newPasswordHash: "",
     requestedIdentifier: (r.requested_identifier as string) ?? null,
-    requestedOldPassword: (r.requested_old_password as string) ?? null,
-    requestedNewPasswordPlain: (r.requested_new_password_plain as string) ?? null,
+    requestedOldPassword: null,
+    requestedNewPasswordPlain: null,
     status: r.status as string,
     createdAt: r.created_at as Date,
     processedAt: (r.processed_at as Date) ?? null,
@@ -499,15 +489,8 @@ export async function getPasswordChangeRequestById(requestId: string): Promise<{
 }
 
 export async function completePasswordChangeRequest(requestId: string, processedByUserId: string): Promise<boolean> {
-  const req = await getPasswordChangeRequestById(requestId);
-  if (!req || req.status !== "pending") return false;
-  await sql`UPDATE "User" SET password_hash = ${req.newPasswordHash}, updated_at = NOW() WHERE id = ${req.userId}`;
-  await sql`
-    UPDATE "PasswordChangeRequest"
-    SET status = 'completed', processed_at = NOW(), processed_by_id = ${processedByUserId}
-    WHERE id = ${requestId}
-  `;
-  return true;
+  void requestId; void processedByUserId;
+  return false;
 }
 
 export async function deletePasswordChangeRequest(requestId: string): Promise<boolean> {
@@ -532,7 +515,7 @@ async function ensureCategoryCreatedByColumn(): Promise<void> {
 
 const getCategoriesCached = unstable_cache(
   async () => {
-    const rows = await sql`SELECT * FROM "Category" ORDER BY "order" ASC`;
+    const rows = await sql`SELECT * FROM "Category" WHERE id NOT LIKE 'demo-media-category-%' ORDER BY "order" ASC`;
     return rowsToCamel(rows as Record<string, unknown>[]) as Category[];
   },
   ["categories-public-v1"],
@@ -821,7 +804,7 @@ const HOMEPAGE_DEFAULTS: HomepageSetting = {
   featuredCoursesTitleEn: "Featured courses this week",
   youtubeUrl: null,
   linkedinUrl: null,
-  whatsappUrl: "https://wa.me/966553612356",
+  whatsappUrl: "",
   facebookUrl: "https://www.facebook.com/profile.php?id=61562686209159",
   telegramUrl: null,
   teamYoutubeUrl: null,
@@ -940,7 +923,7 @@ const HOMEPAGE_DEFAULTS: HomepageSetting = {
   addBalanceMethodTitleEn: null,
   addBalanceTransferInstruction: "قم بتحويل المبلغ المطلوب إلى رقم المحفظة التالي:",
   addBalanceTransferInstructionEn: null,
-  addBalanceWalletNumber: "01023005622",
+  addBalanceWalletNumber: "",
   addBalanceInstapayMethodTitle: "إنستا باي",
   addBalanceInstapayMethodTitleEn: null,
   addBalanceInstapayTransferInstruction: "قم بتحويل المبلغ المطلوب إلى عنوان إنستا باي التالي:",
@@ -949,7 +932,7 @@ const HOMEPAGE_DEFAULTS: HomepageSetting = {
   addBalanceConfirmationNote:
     "بعد التحويل، يجب إرسال صورة تأكيد التحويل على واتساب على الرقم",
   addBalanceConfirmationNoteEn: null,
-  addBalanceWhatsappNumber: "966553612356",
+  addBalanceWhatsappNumber: "",
   addBalanceWhatsappButtonText: "إرسال صورة التأكيد على واتساب",
   addBalanceWhatsappButtonTextEn: null,
   addBalanceWaitingNote:

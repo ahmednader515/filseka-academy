@@ -8,7 +8,6 @@
     "start": "next start",
     "lint": "eslint",
     "seed:homepage": "node scripts/seed-homepage-content.mjs",
-    "seed:demo-academy": "node scripts/seed-demo-academy.mjs",
     "postinstall": "prisma generate",
     "db:generate": "prisma generate",
     "db:push": "prisma db push",

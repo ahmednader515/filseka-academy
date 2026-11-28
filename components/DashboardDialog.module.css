@@ -3,3 +3,5 @@
 .sm { width: min(calc(100vw - 32px), 24rem); }
 .lg { width: min(calc(100vw - 32px), 32rem); }
 .dialog :focus-visible { outline: 2px solid #ff86a3; outline-offset: 3px; }
+
+.panel { padding: 24px; background: var(--color-surface, #111); }

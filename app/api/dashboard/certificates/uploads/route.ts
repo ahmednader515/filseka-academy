@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
-import { getServerSession } from "next-auth";
+import { getServerSession } from "@/lib/session";
 import { authOptions } from "@/lib/auth";
 import { isR2Configured, uploadToR2 } from "@/lib/r2";
 import { createUploadedCertificate } from "@/lib/uploaded-certificates-db";

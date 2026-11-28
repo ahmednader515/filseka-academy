@@ -42,7 +42,7 @@ function EditorialCollection({
           {items.map((item, index) => (
             <Link key={item.title} href="/courses" className="filseka-editorial-card group block w-[min(78vw,320px)] shrink-0 snap-start overflow-hidden rounded-xl border border-white/10 bg-[#111] transition hover:-translate-y-1 hover:border-[var(--color-primary)]/50 sm:w-[340px]">
               <div className="relative aspect-[16/10] overflow-hidden">
-                <img src={item.imageUrl} alt="" className="h-full w-full object-cover transition duration-500 group-hover:scale-105" loading="lazy" />
+                <img src={item.imageUrl} alt={copy[`editorial.${groupKey}.card.${index}.title`]} className="h-full w-full object-cover transition duration-500 group-hover:scale-105" loading="lazy" />
                 <span className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" aria-hidden />
                 <span className="absolute bottom-3 start-3 rounded-full bg-black/55 px-3 py-1 text-xs text-white/85 backdrop-blur">{copy[`editorial.${groupKey}.card.${index}.meta`]}</span>
               </div>

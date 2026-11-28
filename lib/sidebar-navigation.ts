@@ -70,6 +70,8 @@ function getSidebarGroupsForRole(role?: UserRole): SidebarGroup[] {
         ] : []),
       ] },
       { id: "settings", ar: "الإعدادات", en: "Settings", items: [
+        { ar: "المحتوى والهوية وSEO", en: "Site content & SEO", icon: "settings", href: "/dashboard/settings/site" },
+        { ar: "البريد واختبارات الإرسال", en: "System email", icon: "mail", href: "/dashboard/settings/mail" },
         { ar: "إعدادات الصفحة الرئيسية", en: "Homepage settings", icon: "settings", href: "/dashboard/settings/homepage" },
         { ar: "طرق الدفع", en: "Payment methods", icon: "wallet", href: "/dashboard/settings/add-balance" },
         ...(admin ? [{ ar: "حقوق الطبع", en: "Copyright settings", icon: "shield" as const, href: "/dashboard/settings/copyright-overlay" }] : []),

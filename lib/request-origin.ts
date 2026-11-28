@@ -3,7 +3,7 @@ export function isAllowedRequestOrigin(request: Request): boolean {
   const origin = request.headers.get("origin");
   if (!origin) return true;
   const allowed = new Set([new URL(request.url).origin]);
-  for (const configured of [process.env.NEXTAUTH_URL, process.env.AUTH_URL]) {
+  for (const configured of [process.env.NEXTAUTH_URL, process.env.AUTH_URL, process.env.SITE_URL, process.env.NEXT_PUBLIC_SITE_URL, "https://www.felseka-academy.com", "https://felseka-academy.com"]) {
     if (!configured?.trim()) continue;
     try {
       const url = new URL(configured.trim());

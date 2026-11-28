@@ -1,13 +1,14 @@
-import { unstable_noStore } from "next/cache";
+import { teacherSpecialty } from "@/lib/teacher-specialty";
+import { getSiteContent } from "@/lib/site-content";
+import { pageMetadata } from "@/lib/seo";
 import { listTeachersForHomepage } from "@/lib/db";
 import { getLocaleFromCookie } from "@/lib/i18n/server";
-import { HOMEPAGE_DEMO_INSTRUCTORS } from "@/lib/homepage-demo-instructors";
 import { TeachersBrowseClient } from "./TeachersBrowseClient";
 
-export const dynamic = "force-dynamic";
-export const revalidate = 0;
+export const revalidate = 60;
 
-export async function generateMetadata() {
+
+async function originalMetadata() {
   const ar = (await getLocaleFromCookie()) === "ar";
   return {
     title: ar ? "المدربون | في السكة أكاديمي" : "Trainers | Filsaka Academy",
@@ -16,8 +17,11 @@ export async function generateMetadata() {
 }
 
 export default async function TeachersPage() {
-  unstable_noStore();
   const teachers = await listTeachersForHomepage().catch(() => []);
 
-  return <TeachersBrowseClient initialTeachers={[...HOMEPAGE_DEMO_INSTRUCTORS, ...teachers]} />;
+  const site = await getSiteContent();
+  const enriched = teachers.map(teacher => ({ ...teacher, specialty: teacherSpecialty(teacher.teacherSubject, site.teacherExtras[teacher.id]?.specialty, site.specialties), bio: site.teacherExtras[teacher.id]?.bio, social: site.teacherExtras[teacher.id]?.social }));
+  return <TeachersBrowseClient initialTeachers={enriched} specialtyOptions={site.specialties} />;
 }
+
+export async function generateMetadata() { const metadata = await originalMetadata(); return pageMetadata("/teachers", { title: String(metadata.title || "Filseka Academy"), description: String(metadata.description || "") }); }

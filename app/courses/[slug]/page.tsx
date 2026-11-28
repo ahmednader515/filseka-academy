@@ -1,7 +1,11 @@
+import { getSiteContent, siteUrl } from "@/lib/site-content";
+import { pageMetadata, jsonLd } from "@/lib/seo";
+import { BlogBody } from "@/components/BlogBody";
+import { CourseIntroVideo } from "@/components/CourseIntroVideo";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { unstable_noStore } from "next/cache";
-import { getServerSession } from "next-auth";
+import { getServerSession } from "@/lib/session";
 import { authOptions } from "@/lib/auth";
 import {
   getCourseWithContent,
@@ -66,10 +70,8 @@ export async function generateMetadata({ params }: Props) {
       (course as { short_desc_en?: string | null }).short_desc_en ??
       null,
   );
-  return {
-    title: `${courseTitle} | ${t("footer.defaultTitle", "My Learning Platform")}`,
-    description: courseDescription,
-  };
+  const site = await getSiteContent();
+  return pageMetadata(`/courses/${encodeURIComponent(course.slug)}`, { title: `${courseTitle} | ${site.name}`, description: courseDescription }, site.courseExtras[course.id]);
 }
 
 export default async function CoursePage({ params }: Props) {
@@ -115,6 +117,7 @@ export default async function CoursePage({ params }: Props) {
   }
   if (!data?.course) notFound();
 
+  const site = await getSiteContent();
   const course = {
     ...data.course,
     lessons: data.lessons,
@@ -160,7 +163,8 @@ export default async function CoursePage({ params }: Props) {
   const categorySlug = String((course.category as Record<string, unknown> | null)?.slug ?? "").trim();
 
   const liveStreams = canAccessContent ? await getLiveStreamsByCourseId(course.id) : [];
-  const instructor = course.created_by_id ? await getUserById(course.created_by_id).catch(() => null) : null;
+  const instructorId = String((course as Record<string, unknown>).createdById ?? course.created_by_id ?? "");
+  const instructor = instructorId ? await getUserById(instructorId).catch(() => null) : null;
   const instructorName = instructor?.role === "TEACHER" ? instructor.name : "Filseka Academy";
   const formatStreamDate = (d: Date | string) => {
     const date = typeof d === "string" ? new Date(d) : d;
@@ -171,6 +175,7 @@ export default async function CoursePage({ params }: Props) {
 
   return (
     <div className="course-detail-page relative isolate min-h-screen overflow-hidden bg-black text-white">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd({ "@context": "https://schema.org", "@type": "Course", name: title, description: courseDescription, url: `${siteUrl()}/courses/${encodeURIComponent(course.slug)}`, provider: { "@type": "EducationalOrganization", name: site.name, sameAs: siteUrl() }, ...(instructor ? { instructor: { "@type": "Person", name: instructorName } } : {}), offers: { "@type": "Offer", price: coursePrice, priceCurrency: "EGP", category: "Paid", url: `${siteUrl()}/courses/${encodeURIComponent(course.slug)}` } }) }} />
       {courseImageUrl ? (
         <div className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[760px] overflow-hidden" aria-hidden="true">
           <img src={courseImageUrl} alt="" className="h-full w-full scale-110 object-cover opacity-40 blur-3xl" />
@@ -241,6 +246,7 @@ export default async function CoursePage({ params }: Props) {
             <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-black/10" aria-hidden="true" />
           </div>
 
+          {site.courseExtras[course.id]?.introVideo && <CourseIntroVideo url={site.courseExtras[course.id].introVideo} title={title} />}
           <div className="mt-5 rounded-xl border border-white/10 bg-[#0b0b0b]/90 p-5 sm:p-7">
             <div className="flex flex-wrap items-center gap-2">
               {categoryName ? <span className="rounded-full border border-sky-400/60 px-3 py-1 text-xs text-sky-300">{categoryName}</span> : null}
@@ -261,7 +267,7 @@ export default async function CoursePage({ params }: Props) {
 
             <div className="mt-7 border-t border-white/10 pt-6">
               <h2 className="text-xl font-bold text-white">{locale === "ar" ? "عن الكورس" : "About this course"}</h2>
-              <div className="prose-custom mt-3 text-sm leading-7 text-white/70"><p>{courseDescription}</p></div>
+              <BlogBody body={courseDescription} className="site-rich-text mt-3 text-sm leading-7 text-white/70" />
             </div>
 
             {liveStreams.length > 0 && (

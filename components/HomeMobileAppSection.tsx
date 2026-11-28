@@ -24,13 +24,14 @@ export function HomeMobileAppSection({ locale, copy }: {
           return false;
         }
       })();
-  const appDownloadUrl = appUrlIsSafe ? configuredAppUrl : "/courses";
+  if (!appUrlIsSafe || configuredAppUrl === "/courses" || /(^|\.)mediafire\.com$/i.test(new URL(configuredAppUrl, "https://www.felseka-academy.com").hostname)) return null;
+  const appDownloadUrl = "/download/app";
 
   return (
     <section aria-labelledby="mobile-app-heading" className={`filseka-mobile-app-section ${styles.section}`} dir="ltr">
       <div className={styles.inner}>
         <div className={styles.copy} dir={ar ? "rtl" : "ltr"}>
-          <Image src="/logo-1.png" width={280} height={138} alt={ar ? "في السكة أكاديمي" : "Filsaka Academy"} className={styles.logo} />
+          <Image src="/api/site-assets/logo" unoptimized width={280} height={138} alt={ar ? "في السكة أكاديمي" : "Filsaka Academy"} className={styles.logo} />
           <p className={styles.eyebrow}>{copy.mobileAppEyebrow}</p>
           <h2 id="mobile-app-heading">{copy.mobileAppTitle}</h2>
           <span className={styles.underline} aria-hidden="true" />
@@ -42,7 +43,7 @@ export function HomeMobileAppSection({ locale, copy }: {
         </div>
 
         <div className={styles.phones}>
-          <Image src="/mobile-section.jpeg" width={1600} height={900} sizes="(max-width: 760px) 180vw, 100vw" alt={ar ? "معاينة تطبيق في السكة أكاديمي على آيفون وأندرويد" : "Filsaka Academy app preview on iPhone and Android"} className={styles.phoneArtwork} />
+          <Image src="/api/site-assets/mobileApp" unoptimized width={1600} height={900} sizes="(max-width: 760px) 180vw, 100vw" alt={ar ? "معاينة تطبيق في السكة أكاديمي على آيفون وأندرويد" : "Filsaka Academy app preview on iPhone and Android"} className={styles.phoneArtwork} />
         </div>
 
         <div className={styles.features} dir={ar ? "rtl" : "ltr"}>

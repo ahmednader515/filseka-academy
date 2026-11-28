@@ -1,5 +1,7 @@
+import { queueMail } from "@/lib/mail";
+import { siteUrl } from "@/lib/site-content";
 import { NextRequest, NextResponse } from "next/server";
-import { getServerSession } from "next-auth";
+import { getServerSession } from "@/lib/session";
 import { authOptions } from "@/lib/auth";
 import { getCourseById, getEnrollment, getUserById, createEnrollment, updateUser, createPayment } from "@/lib/db";
 
@@ -52,6 +54,7 @@ export async function POST(request: NextRequest) {
     await createPayment(session.user.id, courseId, coursePrice);
   }
   await createEnrollment(session.user.id, courseId);
+  await queueMail("purchase", user.email, { name: user.name, item: String((course as unknown as { titleAr?: string }).titleAr || course.title_ar || course.title), amount: String(coursePrice), url: `${siteUrl()}/courses/${encodeURIComponent(course.slug)}` }, `course-purchase:${user.id}:${courseId}`).catch(() => console.error("Purchase email pending"));
 
   return NextResponse.json({
     success: true,

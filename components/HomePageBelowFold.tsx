@@ -1,21 +1,15 @@
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
+import { getSiteContent } from "@/lib/site-content";
+import { GraduatesSection } from "@/components/GraduatesSection";
 import {
   getCoursesPublished,
   getCategories,
-  getTeacherIdsExcludedFromPublicCourseLists,
-  listActiveSubscriptionPlansPublic,
   listTeachersForHomepage,
   selectTeachersForHomepagePreview,
-  userHasActivePlatformSubscription,
-  getLatestPlatformSubscriptionExpiry,
 } from "@/lib/db";
 import type { HomepageSetting } from "@/lib/types";
 import { HomeContentCategories } from "@/components/HomeContentCategories";
-import { HOMEPAGE_DEMO_INSTRUCTORS } from "@/lib/homepage-demo-instructors";
 import { getAcademyMilestones } from "@/lib/academy-milestones";
 import { HomeTeachersSection } from "@/components/HomeTeachersSection";
-import { HomeSubscriptionsSection } from "@/components/HomeSubscriptionsSection";
 import { HomeStoreSection } from "@/components/HomeStoreSection";
 import { HomePlatformDetailsSection } from "@/components/HomePlatformDetailsSection";
 import { HomeMobileAppSection } from "@/components/HomeMobileAppSection";
@@ -45,56 +39,30 @@ export async function HomePageBelowFold({
   homepageSettings: HomepageSetting;
   homepageCopy: ResolvedHomepageCopy;
 }) {
-  const [t, locale, session] = await Promise.all([
+  const [t, locale] = await Promise.all([
     getServerTranslator(),
     getLocaleFromCookie(),
-    getServerSession(authOptions),
   ]);
 
+  const site = await getSiteContent();
+  const whatsappUrl = site.whatsapp ? `https://wa.me/${site.whatsapp.replace(/\D/g, "")}` : null;
   const emptyTeachers: Awaited<ReturnType<typeof listTeachersForHomepage>> = [];
-  const emptyPlans: Awaited<ReturnType<typeof listActiveSubscriptionPlansPublic>> = [];
 
   const [
     teachersResult,
-    subscriptionPlansResult,
     coursesResult,
     categoriesResult,
-    excludedTeacherIds,
   ] = await Promise.all([
     homepageSettings.teachersEnabled
       ? listTeachersForHomepage().catch(() => emptyTeachers)
       : Promise.resolve(emptyTeachers),
-    homepageSettings.subscriptionsEnabled
-      ? listActiveSubscriptionPlansPublic().catch(() => emptyPlans)
-      : Promise.resolve(emptyPlans),
     getCoursesPublished(true).catch(() => [] as CourseWithCategory[]),
     getCategories().catch(() => []),
-    getTeacherIdsExcludedFromPublicCourseLists(),
   ]);
 
   const teachersForHome = teachersResult;
-  const subscriptionPlansHome = subscriptionPlansResult;
   const teachersSectionEnabled = homepageSettings.teachersEnabled;
-  const subscriptionsSectionEnabled = homepageSettings.subscriptionsEnabled;
   const storeSectionEnabled = homepageSettings.storeEnabled;
-
-  let studentPlatformSubscription: { active: boolean; expiresAtIso: string | null } | null = null;
-  if (
-    homepageSettings.subscriptionsEnabled &&
-    session?.user?.role === "STUDENT" &&
-    session.user.id
-  ) {
-    try {
-      const active = await userHasActivePlatformSubscription(session.user.id);
-      const exp = active ? await getLatestPlatformSubscriptionExpiry(session.user.id) : null;
-      studentPlatformSubscription = {
-        active,
-        expiresAtIso: exp ? exp.toISOString() : null,
-      };
-    } catch {
-      studentPlatformSubscription = { active: false, expiresAtIso: null };
-    }
-  }
 
   const configuredPlatformNewsSlides = parsePlatformNewsItems(homepageSettings.platformNewsItems);
   const localizedPlatformNewsSlides = configuredPlatformNewsSlides.map((item) => ({
@@ -170,7 +138,7 @@ export async function HomePageBelowFold({
   );
   return (
     <>
-      {teachersSectionEnabled ? <HomeTeachersSection enabled initialTeachers={[...HOMEPAGE_DEMO_INSTRUCTORS.map((teacher) => ({ ...teacher, name: homepageCopy[`demoTeacher.${teacher.id}.name`], nameEn: homepageCopy[`demoTeacher.${teacher.id}.name`], teacherSubject: homepageCopy[`demoTeacher.${teacher.id}.subject`], teacherSubjectEn: homepageCopy[`demoTeacher.${teacher.id}.subject`] })), ...teachersHomePreview]} copy={homepageCopy} variant="spotlight" /> : null}
+      {teachersSectionEnabled ? <HomeTeachersSection enabled initialTeachers={teachersHomePreview} copy={homepageCopy} variant="spotlight" /> : null}
       <HomePlatformDetailsSection
         variant="achievements"
         title={homepageCopy.achievementsTitle}
@@ -181,7 +149,7 @@ export async function HomePageBelowFold({
         const row = category as typeof category & { nameAr?: string | null; imageUrl?: string | null };
         const categoryCourses = coursesResult.filter((course) => {
           const c = course as CourseWithCategory & { category?: { slug?: string }; createdById?: string | null; imageUrl?: string | null };
-          return c.category?.slug === category.slug && (!c.createdById || !excludedTeacherIds.has(c.createdById));
+          return c.category?.slug === category.slug;
         });
         const firstCourse = categoryCourses[0] as (CourseWithCategory & { imageUrl?: string | null }) | undefined;
         return {
@@ -204,17 +172,7 @@ export async function HomePageBelowFold({
         />
       ) : null}
 
-      {subscriptionsSectionEnabled ? (
-        <HomeSubscriptionsSection
-          enabled
-          plans={subscriptionPlansHome}
-          isStudent={session?.user?.role === "STUDENT"}
-          isLoggedIn={!!session}
-          studentPlatformSubscription={studentPlatformSubscription}
-          copy={homepageCopy}
-        />
-      ) : null}
-
+      <GraduatesSection />
       {storeSectionEnabled ? (
         <HomeStoreSection
           sectionTitle={storeSectionTitle}
@@ -289,7 +247,7 @@ export async function HomePageBelowFold({
 
         const rightLinks = [
           {
-            href: homepageSettings.youtubeUrl?.trim() || null,
+            href: site.social.YouTube?.trim() || null,
             label: `${rightLabelWord} (YouTube)`,
             title: `YouTube — ${rightLabelWord}`,
             ariaLabel: `يوتيوب ${rightLabelWord} (يمين)`,
@@ -297,7 +255,7 @@ export async function HomePageBelowFold({
             bg: "bg-[#FF0000]",
           },
           {
-            href: homepageSettings.linkedinUrl?.trim() || null,
+            href: site.social.LinkedIn?.trim() || null,
             label: `${rightLabelWord} (LinkedIn)`,
             title: `LinkedIn — ${rightLabelWord}`,
             ariaLabel: `لينكدإن ${rightLabelWord} (يمين)`,
@@ -305,7 +263,7 @@ export async function HomePageBelowFold({
             bg: "bg-[#0A66C2]",
           },
           {
-            href: homepageSettings.facebookUrl?.trim() || null,
+            href: site.social.Facebook?.trim() || null,
             label: `${rightLabelWord} (Facebook)`,
             title: `فيسبوك — ${rightLabelWord}`,
             ariaLabel: `فيسبوك ${rightLabelWord} (يمين)`,
@@ -313,7 +271,7 @@ export async function HomePageBelowFold({
             bg: "bg-[#1877F2]",
           },
           {
-            href: homepageSettings.whatsappUrl?.trim() || null,
+            href: whatsappUrl || null,
             label: `${rightLabelWord} (WhatsApp)`,
             title: `واتساب — ${rightLabelWord}`,
             ariaLabel: `واتساب ${rightLabelWord} (يمين)`,
@@ -321,7 +279,7 @@ export async function HomePageBelowFold({
             bg: "bg-[#25D366]",
           },
           {
-            href: homepageSettings.telegramUrl?.trim() || null,
+            href: site.social.Telegram?.trim() || null,
             label: `${rightLabelWord} (Telegram)`,
             title: `Telegram — ${rightLabelWord}`,
             ariaLabel: `تليجرام ${rightLabelWord} (يمين)`,

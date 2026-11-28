@@ -1,15 +1,20 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getServerSession } from "next-auth";
-import { hash } from "bcryptjs";
+import { getServerSession } from "@/lib/session";
+import { hash, compare } from "bcryptjs";
 import { z } from "zod";
 import { authOptions } from "@/lib/auth";
-import { getUserByEmailExcludingId, updateUser, clearCurrentSessionId } from "@/lib/db";
+import { getUserByEmailExcludingId, updateUser, clearCurrentSessionId, getUserById, deleteUserAccount } from "@/lib/db";
+
+import { isAllowedRequestOrigin } from "@/lib/request-origin";
+import { issueAccountToken } from "@/lib/account-tokens";
 
 const ROLES = ["ADMIN", "ASSISTANT_ADMIN", "STUDENT", "TEACHER"] as const;
 
 const updateSchema = z.object({
+  currentPassword: z.string().max(128).optional(),
+  student_number: z.string().regex(/^\d{11}$/, "رقم الهاتف يجب أن يكون 11 رقماً").optional(),
   name: z.string().min(2, "الاسم حرفين على الأقل").optional(),
-  password: z.string().min(6, "كلمة المرور 6 أحرف على الأقل").optional(),
+  password: z.string().max(128).min(8, "كلمة المرور 8 أحرف على الأقل").optional(),
   email: z.string().email("بريد إلكتروني غير صالح").optional(),
   role: z.enum(ROLES).optional(),
   teacherSubject: z.string().max(500).optional().nullable(),
@@ -17,6 +22,7 @@ const updateSchema = z.object({
 });
 
 export async function PATCH(request: NextRequest) {
+  if (!isAllowedRequestOrigin(request)) return NextResponse.json({ error: "INVALID_ORIGIN" }, { status: 403 });
   const session = await getServerSession(authOptions);
   if (!session?.user?.id) {
     return NextResponse.json({ error: "غير مصرح" }, { status: 401 });
@@ -42,19 +48,25 @@ export async function PATCH(request: NextRequest) {
     email?: string;
     role?: "ADMIN" | "ASSISTANT_ADMIN" | "STUDENT" | "TEACHER";
     password_hash?: string;
+    student_number?: string;
     teacher_subject?: string | null;
     teacher_avatar_url?: string | null;
   } = {};
 
+  const user = await getUserById(session.user.id);
+  if (!user) return NextResponse.json({ error: "غير مصرح" }, { status: 401 });
+  const emailChanged = parsed.data.email !== undefined && parsed.data.email.trim().toLowerCase() !== user.email.toLowerCase();
+  if ((emailChanged || parsed.data.password) && (!parsed.data.currentPassword || !await compare(parsed.data.currentPassword, user.password_hash))) return NextResponse.json({ error: "أدخل كلمة المرور الحالية الصحيحة" }, { status: 400 });
+  if (parsed.data.student_number !== undefined) data.student_number = parsed.data.student_number;
   if (parsed.data.name !== undefined) data.name = parsed.data.name.trim();
 
-  if (parsed.data.email !== undefined) {
+  if (emailChanged && parsed.data.email !== undefined) {
     const email = parsed.data.email.trim();
     const existing = await getUserByEmailExcludingId(email, session.user.id);
     if (existing) {
       return NextResponse.json({ error: "البريد الإلكتروني مستخدم لحساب آخر" }, { status: 400 });
     }
-    data.email = email;
+    await issueAccountToken({ ...user, email: email.toLowerCase() }, "email-change");
   }
 
   if (parsed.data.role !== undefined) {
@@ -76,16 +88,27 @@ export async function PATCH(request: NextRequest) {
     data.teacher_avatar_url = u === "" ? null : u ?? null;
   }
 
-  if (Object.keys(data).length === 0) {
+  if (Object.keys(data).length === 0 && !emailChanged) {
     return NextResponse.json({ error: "لا يوجد شيء للتحديث" }, { status: 400 });
   }
 
   await updateUser(session.user.id, data);
 
   const roleChanged = data.role !== undefined;
-  if (roleChanged) {
+  if (roleChanged || data.password_hash) {
     await clearCurrentSessionId(session.user.id);
   }
 
-  return NextResponse.json({ success: true, roleChanged: !!roleChanged });
+  return NextResponse.json({ success: true, emailPending: emailChanged, roleChanged: !!roleChanged });
+}
+
+export async function DELETE(request: NextRequest) {
+  if (!isAllowedRequestOrigin(request)) return NextResponse.json({ error: "INVALID_ORIGIN" }, { status: 403 });
+  const session = await getServerSession(authOptions);
+  if (!session || session.user.role !== "STUDENT") return NextResponse.json({ error: "غير مصرح" }, { status: 403 });
+  const body = await request.json().catch(() => ({}));
+  const user = await getUserById(session.user.id);
+  if (!user || typeof body.password !== "string" || !await compare(body.password, user.password_hash)) return NextResponse.json({ error: "كلمة المرور غير صحيحة" }, { status: 400 });
+  await deleteUserAccount(user.id);
+  return NextResponse.json({ success: true });
 }

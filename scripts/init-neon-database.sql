@@ -354,7 +354,7 @@ VALUES (
   'أستاذ / عصام محي',
   'ادرسها... يمكن تفهم المعلومة صح!',
   'منصة أستاذ عصام محي',
-  'https://wa.me/966553612356',
+  '',
   'https://www.facebook.com/profile.php?id=61562686209159',
   NULL,
   NULL,
@@ -370,7 +370,7 @@ ON CONFLICT (id) DO NOTHING;
 -- تعيين قيم افتراضية للأعمدة الجديدة لو الصف كان موجوداً من قبل
 UPDATE "HomepageSetting"
 SET
-  whatsapp_url     = COALESCE(whatsapp_url, 'https://wa.me/966553612356'),
+  whatsapp_url     = COALESCE(whatsapp_url, ''),
   facebook_url     = COALESCE(facebook_url, 'https://www.facebook.com/profile.php?id=61562686209159'),
   youtube_url      = COALESCE(youtube_url, NULL),
   linkedin_url     = COALESCE(linkedin_url, NULL),

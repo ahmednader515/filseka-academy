@@ -11,6 +11,9 @@ datasource db {
 model User {
   id                                                                String                     @id @default(cuid())
   email                                                             String                     @unique
+  emailVerifiedAt DateTime? @map("email_verified_at") @db.Timestamptz(6)
+  emailVerificationRequired Boolean @default(false) @map("email_verification_required")
+  accountTokens AccountToken[]
   password                                                          String                     @map("password_hash")
   name                                                              String
   role                                                              String                     @default("STUDENT")
@@ -687,4 +690,35 @@ model UserStorePurchase {
 
   @@unique([user_id, product_id])
   @@index([user_id, created_at(sort: Desc)], map: "UserStorePurchase_user_idx")
+}
+
+model AccountToken {
+  tokenHash String @id @map("token_hash")
+  userId String @map("user_id")
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind String
+  email String
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(6)
+  usedAt DateTime? @map("used_at") @db.Timestamptz(6)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  @@index([userId, kind, createdAt], map: "account_token_user_kind")
+}
+model SiteContent {
+  id String @id
+  data Json @default("{}")
+  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+}
+model MailOutbox {
+  id String @id
+  dedupeKey String @unique @map("dedupe_key")
+  providerId String? @map("provider_id")
+  deliveryStatus String? @map("delivery_status")
+  recipient String
+  subject String
+  body String
+  status String @default("pending")
+  attempts Int @default(0)
+  lastError String? @map("last_error")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  sentAt DateTime? @map("sent_at") @db.Timestamptz(6)
 }

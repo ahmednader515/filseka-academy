@@ -53,8 +53,8 @@ export default async function HomePage() {
     <div className="filseka-home academy-reference-home">
       {heroTemplate === "coming_soon" ? (
         <HomeHeroTemplateThree
-          title={pickLocalizedText(locale, homepageSettings.hero3Title, homepageSettings.hero3TitleEn) || t("home.defaultHero3Title", "The #1 all-in-one platform")}
-          subtitle={pickLocalizedText(locale, homepageSettings.hero3Subtitle, homepageSettings.hero3SubtitleEn) || t("home.defaultHero3Subtitle", "Join over one million students with our plan")}
+          title={pickLocalizedText(locale, homepageSettings.hero3Title, homepageSettings.hero3TitleEn) || t("home.defaultHero3Title", "Learn media and content creation")}
+          subtitle={pickLocalizedText(locale, homepageSettings.hero3Subtitle, homepageSettings.hero3SubtitleEn) || t("home.defaultHero3Subtitle", "Take your next step with a practical course")}
           phoneImageUrl={homepageSettings.hero3PhoneImageUrl?.trim() || null}
           phoneBgColor={homepageSettings.hero3PhoneBgColor?.trim() || "#FACC15"}
           badge1ImageUrl={homepageSettings.hero3StoreBadge1ImageUrl?.trim() || null}

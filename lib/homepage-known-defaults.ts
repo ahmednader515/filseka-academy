@@ -22,8 +22,8 @@ export const HOMEPAGE_DEFAULT_PLATFORM_NAME_AR = "Filseka Academy";
 export const HOMEPAGE_DEFAULT_HERO_TITLE_AR = "ابدأ رحلتك التعليمية مع فِلسِكة";
 export const HOMEPAGE_DEFAULT_HERO_SLOGAN_AR = "كورسات عملية وخبراء يساعدونك على بناء مهاراتك وتحقيق أهدافك.";
 export const HOMEPAGE_DEFAULT_PAGE_TITLE_AR = "Filseka Academy | كورسات وتعلم أونلاين";
-export const HOMEPAGE_DEFAULT_HERO3_TITLE_AR = "المنصة الشاملة رقم 1";
-export const HOMEPAGE_DEFAULT_HERO3_SUBTITLE_AR = "انضم لأكثر من مليون طالب مع الخطة";
+export const HOMEPAGE_DEFAULT_HERO3_TITLE_AR = "تعلّم الإعلام وصناعة المحتوى";
+export const HOMEPAGE_DEFAULT_HERO3_SUBTITLE_AR = "خطوتك القادمة تبدأ بكورس عملي";
 
 /** Other homepage section defaults */
 export const HOMEPAGE_DEFAULT_SOCIAL_RIGHT_LABEL_AR = "الدعم";
