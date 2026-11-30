@@ -31,6 +31,8 @@ the original check constraints need to be applied through the SQL setup scripts.
 Prisma 7.10.1 is pinned for the CLI, Client, and PostgreSQL adapter. Client output
 is generated under `generated/prisma` and is ignored by Git. `postinstall` runs
 generation; it can also be run explicitly using `npm run db:generate`.
+`npm run build` also regenerates the client through `prebuild`, so deploying a
+new schema without reinstalling dependencies cannot leave stale model types.
 
 Import the server-side singleton to write Prisma queries:
 
