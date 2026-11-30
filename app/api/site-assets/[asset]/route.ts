@@ -1,12 +1,16 @@
 import { NextResponse } from "next/server";
 import { defaultSiteContent, getSiteContent, publicUrl } from "@/lib/site-content";
-export async function GET(request: Request, { params }: { params: Promise<{ asset: string }> }) {
+export const dynamic = "force-dynamic";
+export async function GET(_: Request, { params }: { params: Promise<{ asset: string }> }) {
   const { asset } = await params;
-  const site = await getSiteContent();
-  if (site.images[asset]) return NextResponse.redirect(new URL(publicUrl(site.images[asset]) || "/background.png", request.url), { status: 307, headers: { "Cache-Control": "public, max-age=0, s-maxage=60" } });
-  if (!["logo", "favicon", "icon512", "appleIcon", "shareImage"].includes(asset)) return new NextResponse(null, { status: 404 });
-  const key = asset as "logo" | "favicon" | "icon512" | "appleIcon" | "shareImage";
-  const target = publicUrl(site[key]) || defaultSiteContent[key];
-  if (target.startsWith("/api/site-assets/")) return new NextResponse(null, { status: 400 });
-  return NextResponse.redirect(new URL(target, request.url), { status: 307, headers: { "Cache-Control": "public, max-age=0, s-maxage=60" } });
+  const site = await getSiteContent().catch(() => defaultSiteContent);
+  const builtins = ["logo", "favicon", "icon512", "appleIcon", "shareImage"] as const;
+  const key = builtins.find(key => key === asset);
+  const raw = Object.hasOwn(site.images, asset) ? site.images[asset] : key ? site[key] : undefined;
+  const fallback = defaultSiteContent.images[asset] || (key ? defaultSiteContent[key] : undefined);
+  const target = publicUrl(raw || "") || fallback;
+  if (!target || target.startsWith("/api/site-assets/")) return new NextResponse(null, { status: 404 });
+  // A relative Location survives TLS termination and internal upstream ports in Nginx.
+  const location = target.startsWith("/") ? new URL(target, "https://assets.invalid").pathname + new URL(target, "https://assets.invalid").search : target;
+  return new NextResponse(null, { status: 307, headers: { Location: location, "Cache-Control": "no-store" } });
 }

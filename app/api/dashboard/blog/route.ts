@@ -20,7 +20,7 @@ async function save(request: NextRequest, updating: boolean) {
   try {
     const savedId = await saveBlogPost(result.data, session.user.id, updating ? id : undefined);
     if (!savedId) return NextResponse.json({ code: "NOT_FOUND" }, { status: 404 });
-    revalidatePath("/blog", "layout"); revalidatePath("/dashboard/blog");
+    revalidatePath("/blog", "layout"); revalidatePath("/dashboard/blog"); revalidatePath("/sitemap.xml");
     return NextResponse.json({ id: savedId }, { status: updating ? 200 : 201 });
   } catch (error) {
     if ((error as { code?: string }).code === "23505") return NextResponse.json({ code: "SLUG_EXISTS" }, { status: 409 });
@@ -39,7 +39,7 @@ export async function DELETE(request: NextRequest) {
   if (!id || !/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(id)) return NextResponse.json({ code: "INVALID_INPUT" }, { status: 400 });
   try {
     if (!await deleteBlogPost(id)) return NextResponse.json({ code: "NOT_FOUND" }, { status: 404 });
-    revalidatePath("/blog", "layout"); revalidatePath("/dashboard/blog");
+    revalidatePath("/blog", "layout"); revalidatePath("/dashboard/blog"); revalidatePath("/sitemap.xml");
     return NextResponse.json({ id });
   } catch (error) {
     console.error("[dashboard/blog] Delete failed", { code: (error as { code?: string })?.code });

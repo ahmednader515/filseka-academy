@@ -13,8 +13,14 @@ async function main() {
       prisma.category.count(),
       prisma.course.count(),
       prisma.courseCertificate.count(),
+      prisma.blogPost.count(),
+      prisma.accountToken.count(),
+      prisma.siteContent.count(),
+      prisma.mailOutbox.count(),
+      prisma.user.findFirst({ select: { emailVerifiedAt: true, emailVerificationRequired: true } }),
+      prisma.mailOutbox.findFirst({ select: { providerId: true, deliveryStatus: true } }),
     ]);
-    console.log("PASS: Prisma Client connects and reads users, categories, courses, and certificates.");
+    console.log("PASS: Prisma Client reads core, blog, CMS, account-token and mail tables, including verification and delivery columns.");
   } finally {
     await prisma.$disconnect();
   }

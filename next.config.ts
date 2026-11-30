@@ -10,6 +10,7 @@ const nextConfig: NextConfig = {
     { source: "/apple-touch-icon", destination: "/api/site-assets/appleIcon", permanent: false },
     { source: "/site.webmanifest", destination: "/manifest.json", permanent: false },
   ]; },
+  outputFileTracingIncludes: { "/api/social-image": ["./public/fonts/static/Cairo-Bold.ttf", "./public/default-share-image.png"] },
   images: {
     /** يشمل أحجام شاشات عالية الدقة حتى يبقى هيرو 100vw حاداً على Retina */
     deviceSizes: [640, 750, 828, 1080, 1200, 1920, 2048, 2560, 3840],

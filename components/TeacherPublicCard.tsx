@@ -1,3 +1,6 @@
+"use client";
+import { useImageAlt } from "@/components/ImageAltProvider";
+import { cleanTeacherSubject } from "@/lib/teacher-specialty";
 import Link from "next/link";
 
 export type TeacherCardCourse = { id: string; slug: string; title: string };
@@ -28,7 +31,8 @@ export function TeacherPublicCard({
   demoAvatarPosition,
   demoLabel = "Demo",
 }: Props) {
-  const subject = teacherSubject?.trim() || "خبير على المنصة";
+  const getImageAlt = useImageAlt();
+  const subject = cleanTeacherSubject(teacherSubject || "") || "خبير على المنصة";
   const profileHref = `/courses?teacher=${encodeURIComponent(teacherId)}`;
   const previewCourses = courses.slice(0, 2);
   const moreCount = courses.length > 2 ? courses.length - 2 : 0;
@@ -39,7 +43,7 @@ export function TeacherPublicCard({
         <span className="academy-trainer-demo-photo" style={{ backgroundImage: `url("${teacherAvatarUrl}")`, backgroundPosition: demoAvatarPosition }} aria-hidden="true" />
       ) : (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={teacherAvatarUrl || "/teacher-avatar.svg"} alt="" loading="lazy" />
+        <img src={teacherAvatarUrl || "/teacher-avatar.svg"} alt={getImageAlt(`teacher:${teacherId}`, name)} loading="lazy" />
       )}
       {isDemo && <span className="academy-trainer-demo-badge">{demoLabel}</span>}
       <div className="academy-trainer-caption"><TitleTag>{name}</TitleTag><p>{subject}</p></div>
@@ -63,7 +67,7 @@ export function TeacherPublicCard({
             // eslint-disable-next-line @next/next/no-img-element
             <img
               src={teacherAvatarUrl}
-              alt=""
+              alt={getImageAlt(`teacher:${teacherId}`, name)}
               className="h-full w-full object-cover object-center transition duration-500 ease-out group-hover:scale-[1.03]"
             />
           ) : (

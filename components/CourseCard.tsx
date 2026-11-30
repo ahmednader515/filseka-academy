@@ -1,4 +1,5 @@
 "use client";
+import { useImageAlt } from "@/components/ImageAltProvider";
 
 import Link from "next/link";
 import { useLocale, useT } from "./LocaleProvider";
@@ -40,6 +41,7 @@ type Course = {
 export function CourseCard({ course }: { course: Course }) {
   const locale = useLocale();
   const t = useT();
+  const getImageAlt = useImageAlt();
   const titleEn = course.title || course.titleAr || course.title_ar || "";
   const titleAr = course.titleAr || course.title_ar || course.title || "";
   const displayTitle = locale === "en" ? titleEn : titleAr;
@@ -74,7 +76,7 @@ export function CourseCard({ course }: { course: Course }) {
         {(course.imageUrl || course.image_url) ? (
           <img
             src={course.imageUrl || course.image_url || undefined}
-            alt=""
+            alt={getImageAlt(`course:${course.id}`, displayTitle)}
             className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
             loading="lazy"
             decoding="async"

@@ -1,3 +1,4 @@
+import { PUBLIC_CACHE_REVISION } from "@/lib/public-cache";
 import "dotenv/config";
 import { cache } from "react";
 import { unstable_cache } from "next/cache";
@@ -518,7 +519,7 @@ const getCategoriesCached = unstable_cache(
     const rows = await sql`SELECT * FROM "Category" WHERE id NOT LIKE 'demo-media-category-%' ORDER BY "order" ASC`;
     return rowsToCamel(rows as Record<string, unknown>[]) as Category[];
   },
-  ["categories-public-v1"],
+  ["categories-public", PUBLIC_CACHE_REVISION],
   { revalidate: 60, tags: [HOMEPAGE_CONTENT_TAG] },
 );
 
@@ -1409,7 +1410,7 @@ async function fetchTeachersForHomepage(): Promise<TeacherHomepageRow[]> {
 
 const listTeachersForHomepageCached = unstable_cache(
   fetchTeachersForHomepage,
-  ["teachers-homepage-v1"],
+  ["teachers-homepage", PUBLIC_CACHE_REVISION],
   { revalidate: 60, tags: [HOMEPAGE_CONTENT_TAG] },
 );
 
@@ -3458,13 +3459,13 @@ async function fetchCoursesPublishedPlain(): Promise<(Course & { category?: Cate
 
 const getCoursesPublishedWithCategoryCached = unstable_cache(
   fetchCoursesPublishedWithCategory,
-  ["courses-published-with-cat-v1"],
+  ["courses-published-with-cat", PUBLIC_CACHE_REVISION],
   { revalidate: 60, tags: [HOMEPAGE_CONTENT_TAG] },
 );
 
 const getCoursesPublishedPlainCached = unstable_cache(
   fetchCoursesPublishedPlain,
-  ["courses-published-plain-v1"],
+  ["courses-published-plain", PUBLIC_CACHE_REVISION],
   { revalidate: 60, tags: [HOMEPAGE_CONTENT_TAG] },
 );
 

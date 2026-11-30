@@ -1,5 +1,7 @@
 "use client";
+import { useImageAlt } from "@/components/ImageAltProvider";
 
+import { cleanTeacherSubject } from "@/lib/teacher-specialty";
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
@@ -28,7 +30,7 @@ function normalizeSearch(value: string) {
 }
 
 function specialtyLabel(subject: string) {
-  return subject.replace(/^مدرب(?=$|[\s_ـ:：\-–—])\s*[\s_ـ:：\-–—]*/, "").trim();
+  return cleanTeacherSubject(subject).replace(/^مدرب(?=$|[\s_ـ:：\-–—])\s*[\s_ـ:：\-–—]*/, "").trim();
 }
 
 function specialtyIcon(subject: string): AcademyIconName {
@@ -43,6 +45,7 @@ function specialtyIcon(subject: string): AcademyIconName {
 
 export function TeachersBrowseClient({ initialTeachers: records, specialtyOptions }: { initialTeachers: TeacherPublic[]; specialtyOptions: string[] }) {
   const ar = useLocale() === "ar";
+  const getImageAlt = useImageAlt();
   const initialTeachers = useMemo(() => records.map((teacher) => ({
     ...teacher,
     name: !ar && teacher.nameEn ? teacher.nameEn : teacher.name,
@@ -102,7 +105,7 @@ export function TeachersBrowseClient({ initialTeachers: records, specialtyOption
 
   return <div className={styles.page} dir={ar ? "rtl" : "ltr"}>
     <header className={styles.hero}>
-      <Image src="/api/site-assets/teachersBackground" unoptimized alt="" fill priority sizes="100vw" className={styles.heroImage} />
+      <Image src="/api/site-assets/teachersBackground" unoptimized alt={getImageAlt("teachersBackground", "مدربو في السكة أكاديمي")} fill priority sizes="100vw" className={styles.heroImage} />
       <div className={styles.heroContent}>
         <nav className={styles.breadcrumb} aria-label={ar ? "مسار التنقل" : "Breadcrumb"}><Link href="/">{ar ? "الرئيسية" : "Home"}</Link><span aria-hidden="true">/</span><span aria-current="page">{ar ? "المدربون" : "Trainers"}</span></nav>
         <div className={styles.heading}><span className={styles.headingIcon}><AcademyIcon name="users" /></span><div><h1>{ar ? "المدربون" : "Our trainers"}</h1><span className={styles.underline} aria-hidden="true" /></div></div>
@@ -140,7 +143,7 @@ export function TeachersBrowseClient({ initialTeachers: records, specialtyOption
             <div className={styles.portrait}>
               {teacher.isDemo && teacher.demoAvatarPosition ? <span className={styles.demoPhoto} style={{ backgroundImage: `url("${teacher.teacherAvatarUrl}")`, backgroundPosition: teacher.demoAvatarPosition }} aria-hidden="true" /> : <>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={teacher.teacherAvatarUrl || "/teacher-avatar.svg"} alt={teacher.name} loading="lazy" />
+              <img src={teacher.teacherAvatarUrl || "/teacher-avatar.svg"} alt={getImageAlt(`teacher:${teacher.id}`, teacher.name)} loading="lazy" />
               </>}
               {teacher.isDemo && <span className={styles.demoBadge}>{ar ? "تجريبي" : "Demo"}</span>}
               <div className={styles.identity}><h2>{teacher.name}</h2><p>{teacher.teacherSubject || (ar ? "مدرب بالأكاديمية" : "Academy trainer")}</p>{teacher.bio && <p className="my-3 whitespace-pre-line">{teacher.bio[ar ? "ar" : "en"] || teacher.bio.ar}</p>}{teacher.social && <div className="my-3 flex flex-wrap gap-3">{Object.entries(teacher.social).filter(([,href]) => !!href).map(([name,href]) => <a key={name} href={href} target="_blank" rel="noopener noreferrer" className="underline">{name}</a>)}</div>}</div>

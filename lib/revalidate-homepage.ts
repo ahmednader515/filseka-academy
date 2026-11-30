@@ -9,5 +9,5 @@ export function revalidateHomepageCaches() {
   revalidateTag(HOMEPAGE_SETTINGS_TAG, { expire: 0 });
   revalidateTag(HOMEPAGE_CONTENT_TAG, { expire: 0 });
   revalidatePath("/");
-  for (const path of ["/courses", "/teachers", "/about", "/sitemap.xml"]) revalidatePath(path);
+  for (const path of ["/courses", "/teachers", "/about", "/sitemap.xml", "/terms", "/privacy", "/refund", "/faq"]) revalidatePath(path);
 }

@@ -1,3 +1,5 @@
+import { teacherSchema } from "@/lib/structured-data";
+import { resolveImageAlt } from "@/lib/image-alt";
 import { getSiteContent, siteUrl } from "@/lib/site-content";
 import { pageMetadata, jsonLd } from "@/lib/seo";
 import { BlogBody } from "@/components/BlogBody";
@@ -175,7 +177,7 @@ export default async function CoursePage({ params }: Props) {
 
   return (
     <div className="course-detail-page relative isolate min-h-screen overflow-hidden bg-black text-white">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd({ "@context": "https://schema.org", "@type": "Course", name: title, description: courseDescription, url: `${siteUrl()}/courses/${encodeURIComponent(course.slug)}`, provider: { "@type": "EducationalOrganization", name: site.name, sameAs: siteUrl() }, ...(instructor ? { instructor: { "@type": "Person", name: instructorName } } : {}), offers: { "@type": "Offer", price: coursePrice, priceCurrency: "EGP", category: "Paid", url: `${siteUrl()}/courses/${encodeURIComponent(course.slug)}` } }) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd({ "@context": "https://schema.org", "@type": "Course", "@id": `${siteUrl()}/courses/${encodeURIComponent(course.slug)}#course`, ...(courseImageUrl ? { image: new URL(courseImageUrl, siteUrl()).href } : {}), inLanguage: locale, name: title, description: courseDescription, url: `${siteUrl()}/courses/${encodeURIComponent(course.slug)}`, provider: { "@type": "EducationalOrganization", name: site.name, sameAs: siteUrl() }, ...(instructor?.role === "TEACHER" ? { author: teacherSchema(siteUrl(), { id: instructor.id, name: instructorName, teacherSubject: instructor.teacher_subject, teacherAvatarUrl: instructor.teacher_avatar_url, bio: site.teacherExtras[instructor.id]?.bio[locale], social: site.teacherExtras[instructor.id]?.social }, site.name), hasCourseInstance: { "@type": "CourseInstance", instructor: { "@type": "Person", "@id": `${siteUrl()}/#teacher-${encodeURIComponent(instructor.id)}`, name: instructorName } } } : {}), offers: { "@type": "Offer", price: coursePrice, priceCurrency: "EGP", category: coursePrice > 0 ? "Paid" : "Free", url: `${siteUrl()}/courses/${encodeURIComponent(course.slug)}` } }) }} />
       {courseImageUrl ? (
         <div className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[760px] overflow-hidden" aria-hidden="true">
           <img src={courseImageUrl} alt="" className="h-full w-full scale-110 object-cover opacity-40 blur-3xl" />
@@ -239,7 +241,7 @@ export default async function CoursePage({ params }: Props) {
         <article className="order-1 min-w-0 lg:order-2" dir={locale === "ar" ? "rtl" : "ltr"}>
           <div className="course-detail-cover relative aspect-video w-full overflow-hidden rounded-xl bg-[#111] shadow-2xl">
             {courseImageUrl ? (
-              <img src={courseImageUrl} alt={title} className="h-full w-full object-cover" fetchPriority="high" />
+              <img src={courseImageUrl} alt={resolveImageAlt(site.imageAlts, `course:${course.id}`, locale, title)} className="h-full w-full object-cover" fetchPriority="high" />
             ) : (
               <div className="grid h-full w-full place-items-center bg-[radial-gradient(ellipse_at_70%_15%,#51131b_0%,#171010_48%,#0a0a0a_100%)] text-6xl opacity-70" aria-hidden="true">📚</div>
             )}

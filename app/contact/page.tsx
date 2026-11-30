@@ -1,3 +1,4 @@
+import { resolveImageAlt } from "@/lib/image-alt";
 import { getSiteContent } from "@/lib/site-content";
 import { SITE_COPY_DEFAULTS } from "@/lib/site-copy-defaults";
 import { pageMetadata } from "@/lib/seo";
@@ -24,6 +25,7 @@ function safeUrl(value?: string | null) {
 export default async function ContactPage() {
   const [locale, settings, publishedCourses] = await Promise.all([getLocaleFromCookie(), getHomepageSettings().catch(() => null), getCoursesPublished(true).catch(() => [])]);
   const site = await getSiteContent();
+  const getImageAlt = (key: string, fallback: string) => resolveImageAlt(site.imageAlts, key, locale, fallback);
   const copyText = (key: string) => (site.copy[key] ?? SITE_COPY_DEFAULTS[key])?.[locale] || "";
   const ar = locale === "ar";
   const text = (arabic: string, english: string) => ar ? arabic : english;
@@ -37,7 +39,7 @@ export default async function ContactPage() {
   const courses = publishedCourses.map((course) => ({ id: course.id, title: pickLocalizedText(locale, (course as typeof course & { titleAr?: string }).titleAr ?? course.title_ar, course.title) || course.title }));
 
   return <div className={styles.page} dir={ar ? "rtl" : "ltr"}>
-    <header className={styles.hero}><Image src="/api/site-assets/contactBackground" unoptimized fill priority sizes="100vw" alt="" className={styles.heroImage} /><div className={styles.heroCopy}>
+    <header className={styles.hero}><Image src="/api/site-assets/contactBackground" unoptimized fill priority sizes="100vw" alt={getImageAlt("contactBackground", "تواصل مع في السكة أكاديمي")} className={styles.heroImage} /><div className={styles.heroCopy}>
       <nav className={styles.breadcrumb} aria-label={copyText("contact.1")}><Link href="/">{copyText("contact.2")}</Link><span aria-hidden="true">/</span><span aria-current="page">{copyText("contact.3")}</span></nav>
       <h1><span className={styles.heroIcon}><ContactIcon name="mail" /></span><span>{copyText("contact.4")}<span className={styles.stroke} aria-hidden="true" /></span></h1><p>{copyText("contact.5")}</p>
     </div></header>

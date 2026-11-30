@@ -705,6 +705,8 @@ model AccountToken {
 }
 model SiteContent {
   id String @id
+  /// CMS document: identity/assets, localized imageAlts, faqs, googleSiteVerification,
+  /// page SEO, teacherExtras (bio/social), courseExtras (introVideo), graduates and mail templates.
   data Json @default("{}")
   updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
 }

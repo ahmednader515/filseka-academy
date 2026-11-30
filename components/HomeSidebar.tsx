@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useEffect, useId, useRef, useState } from "react";
 import { useLocale } from "./LocaleProvider";
+import { useImageAlt } from "./ImageAltProvider";
 import { getSidebarGroups, isSidebarLinkActive, type SidebarIcon } from "@/lib/sidebar-navigation";
 
 function Icon({ name }: { name: SidebarIcon }) {
@@ -36,6 +37,7 @@ function Icon({ name }: { name: SidebarIcon }) {
 }
 
 export function HomeSidebar() {
+  const imageAlt = useImageAlt();
   const ar = useLocale() === "ar";
   const pathname = usePathname();
   const { data: session } = useSession();
@@ -104,7 +106,7 @@ export function HomeSidebar() {
       >
         <div className="home-sidebar-brand">
           <Link href="/" aria-current={pathname === "/" ? "page" : undefined} aria-label={ar ? "في السكة أكاديمي — الرئيسية" : "Filsaka Academy — Home"} onClick={() => setOpen(false)}>
-            <Image src="/api/site-assets/logo" unoptimized alt="في السكة أكاديمي — Filsaka Academy" width={440} height={220} sizes="220px" priority />
+            <Image src="/api/site-assets/logo" unoptimized alt={imageAlt("logo", "في السكة أكاديمي")} width={440} height={220} sizes="220px" priority />
           </Link>
           <button type="button" className="home-sidebar-close" aria-label={ar ? "إغلاق القائمة" : "Close menu"} onClick={() => setOpen(false)}>×</button>
         </div>

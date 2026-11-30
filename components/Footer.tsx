@@ -1,4 +1,5 @@
 import { getSiteContent } from "@/lib/site-content";
+import { resolveImageAlt } from "@/lib/image-alt";
 import Link from "next/link";
 import Image from "next/image";
 import { getLocaleFromCookie, getServerTranslator } from "@/lib/i18n/server";
@@ -49,7 +50,7 @@ export async function Footer({
         <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-[1.5fr_1fr_1fr_1.25fr] lg:gap-16">
           <div className="max-w-sm">
             <Link href="/" className="inline-flex items-center gap-3" aria-label={brand}>
-              <Image src="/api/site-assets/logo" unoptimized alt={brand} width={220} height={110} sizes="220px" className="h-auto w-[220px] max-w-full object-contain" />
+              <Image src="/api/site-assets/logo" unoptimized alt={resolveImageAlt(site.imageAlts, "logo", locale, brand)} width={220} height={110} sizes="220px" className="h-auto w-[220px] max-w-full object-contain" />
             </Link>
             <p className="mt-4 max-w-xs text-sm leading-7 text-white/55">
               {footerTagline?.trim() || defaultTagline}

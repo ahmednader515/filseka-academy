@@ -1,3 +1,4 @@
+import { ImageAltProvider } from "@/components/ImageAltProvider";
 import { getSiteContent, siteUrl } from "@/lib/site-content";
 import { pageMetadata, jsonLd } from "@/lib/seo";
 import type { Metadata, Viewport } from "next";
@@ -63,7 +64,7 @@ export async function generateMetadata(): Promise<Metadata> {
     : defaultTitle;
   const title = rawTitle.replace(/^filseka academy/i, "Filseka Academy");
   const site = await getSiteContent();
-  return { ...(await pageMetadata("/", { title: title.replace(/Filseka Academy|Filsaka Academy/gi, site.name), description: site.description || defaultDescription })), manifest: "/manifest.json", icons: { icon: [{ url: "/api/site-assets/favicon" }], apple: [{ url: "/api/site-assets/appleIcon" }] } };
+  return { ...(await pageMetadata("/", { title: title.replace(/Filseka Academy|Filsaka Academy/gi, site.name), description: site.description || defaultDescription })), verification: site.googleSiteVerification ? { google: site.googleSiteVerification } : undefined, manifest: "/manifest.json", icons: { icon: [{ url: "/api/site-assets/favicon" }], apple: [{ url: "/api/site-assets/appleIcon" }] } };
 }
 
 export default async function RootLayout({
@@ -120,7 +121,7 @@ export default async function RootLayout({
   return (
     <html lang={locale} dir={dir} className="dark" data-scroll-behavior="smooth">
       <head>
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd({ "@context": "https://schema.org", "@type": "EducationalOrganization", name: site.name, url: siteUrl(), logo: new URL(site.logo || "/logo-1.png", siteUrl()).href, ...(site.email ? { email: site.email } : {}), ...(site.phone ? { telephone: site.phone } : {}), sameAs: Object.values(site.social).filter(Boolean) }) }} />
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd({ "@context": "https://schema.org", "@type": "EducationalOrganization", "@id": `${siteUrl()}/#organization`, name: site.name, url: siteUrl(), logo: new URL(site.logo || "/logo-1.png", siteUrl()).href, ...(site.email ? { email: site.email } : {}), ...(site.phone ? { telephone: site.phone } : {}), sameAs: Object.values(site.social).filter(Boolean) }) }} />
         {platformPrimaryColor ? (
           <style
             dangerouslySetInnerHTML={{
@@ -138,7 +139,7 @@ export default async function RootLayout({
           speed={300}
           shadow="0 0 10px rgba(225,29,46,0.4)"
         />
-        <LocaleProvider locale={locale}>
+        <LocaleProvider locale={locale}><ImageAltProvider alts={site.imageAlts}>
           <SessionProvider>
             <StoreSplashProvider>
             <NavigationScrollReset />
@@ -156,7 +157,7 @@ export default async function RootLayout({
             </div>
             </StoreSplashProvider>
           </SessionProvider>
-        </LocaleProvider>
+        </ImageAltProvider></LocaleProvider>
       </body>
     </html>
   );

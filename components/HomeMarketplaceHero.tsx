@@ -1,9 +1,11 @@
+import { getSiteContent } from "@/lib/site-content";
+import { resolveImageAlt } from "@/lib/image-alt";
 import Image from "next/image";
 import Link from "next/link";
 import { AcademyIcon, type AcademyIconName } from "./AcademyIcon";
 import type { ResolvedHomepageCopy } from "@/lib/homepage-copy";
 
-export function HomeMarketplaceHero({ title, subtitle, ctaLabel, eyebrow, locale, copy }: {
+export async function HomeMarketplaceHero({ title, subtitle, ctaLabel, eyebrow, locale, copy }: {
   copy: ResolvedHomepageCopy;
   title: string;
   subtitle: string;
@@ -12,6 +14,7 @@ export function HomeMarketplaceHero({ title, subtitle, ctaLabel, eyebrow, locale
   locale: "ar" | "en";
 }) {
   const ar = locale === "ar";
+  const site = await getSiteContent();
   const features: { icon: AcademyIconName; label: string }[] = [
     { icon: "broadcast", label: copy.heroPodcast },
     { icon: "camera", label: copy.heroFilming },
@@ -20,7 +23,7 @@ export function HomeMarketplaceHero({ title, subtitle, ctaLabel, eyebrow, locale
   ];
   return (
     <section className="academy-studio-hero academy-neon-section" aria-label={title}>
-      <Image src="/api/site-assets/heroBackground" unoptimized alt="" fill priority sizes="100vw" className="academy-studio-scene" />
+      <Image src="/api/site-assets/heroBackground" unoptimized alt={resolveImageAlt(site.imageAlts, "heroBackground", locale, title)} fill priority sizes="100vw" className="academy-studio-scene" />
       <div className="academy-studio-shade" aria-hidden="true" />
       <div className="academy-hero-copy" dir={ar ? "rtl" : "ltr"}>
         <p className="sr-only">{eyebrow}</p>

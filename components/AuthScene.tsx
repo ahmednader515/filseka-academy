@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useLocale } from "./LocaleProvider";
+import { useImageAlt } from "./ImageAltProvider";
 
 export type IconName = "user" | "user-plus" | "mail" | "lock" | "eye" | "eye-off" | "enter" | "phone";
 
@@ -18,6 +19,7 @@ export function LoginIcon({ name }: { name: IconName }) {
 }
 
 export function LoginScene({ children }: { children: React.ReactNode }) {
+  const imageAlt = useImageAlt();
   const ar = useLocale() === "ar";
   return <div className="login-page">
     <Image src="/background.png" alt="" fill priority sizes="100vw" className="login-studio-background" />
@@ -29,7 +31,7 @@ export function LoginScene({ children }: { children: React.ReactNode }) {
     </svg>
     <div className="login-composition">
       <aside className="login-brand" dir={ar ? "rtl" : "ltr"}>
-        <Link href="/" aria-label={ar ? "الصفحة الرئيسية" : "Homepage"}><Image src="/api/site-assets/logo" unoptimized alt="في السكة أكاديمي — Filsaka Academy" width={1774} height={887} priority className="login-brand-logo" /></Link>
+        <Link href="/" aria-label={ar ? "الصفحة الرئيسية" : "Homepage"}><Image src="/api/site-assets/logo" unoptimized alt={imageAlt("logo", "في السكة أكاديمي")} width={1774} height={887} priority className="login-brand-logo" /></Link>
         <div className="login-brand-tagline"><span className="login-soundwave" aria-hidden="true">▂▅▃█▂▆▂</span><p>{ar ? <>منصة التدريب المتخصصة في<br />الإعلام والإذاعة والبودكاست</> : <>Specialist training in<br />media, radio & podcasting</>}</p><span className="login-soundwave" aria-hidden="true">▂▆▂█▃▅▂</span></div>
       </aside>
       {children}

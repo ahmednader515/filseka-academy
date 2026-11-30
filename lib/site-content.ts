@@ -1,12 +1,17 @@
+import { DEFAULT_FAQS } from "@/lib/default-faqs";
+import { PUBLIC_CACHE_REVISION, purgePublicCaches } from "@/lib/public-cache";
 import "server-only";
 import { cache } from "react";
-import { unstable_cache, revalidateTag, revalidatePath } from "next/cache";
+import { unstable_cache } from "next/cache";
 import { sql } from "@/lib/db";
 
 export type LocalText = { ar: string; en: string };
 export type PageContent = { title: LocalText; body: LocalText; image?: string; seoTitle?: string; seoDescription?: string; seoImage?: string };
 export type SiteContent = {
   name: string; description: string; logo: string; favicon: string; icon512: string; appleIcon: string; shareImage: string;
+  googleSiteVerification: string;
+  imageAlts: Record<string, LocalText>;
+  faqs: { question: LocalText; answer: LocalText }[];
   notificationEmail: string; email: string; phone: string; whatsapp: string; mapUrl: string; address: LocalText; hours: LocalText;
   social: Record<string, string>;
   images: Record<string, string>;
@@ -15,15 +20,16 @@ export type SiteContent = {
   courseExtras: Record<string, { introVideo: string; seoTitle: string; seoDescription: string; seoImage: string }>;
   teacherExtras: Record<string, { specialty?: string; bio: LocalText; social: Record<string, string> }>;
   specialties: string[];
-  graduates: { name: string; batch: string; image: string; quote: LocalText }[];
+  graduates: { name: string; batch: string; image: string; imageAlt?: LocalText; quote: LocalText }[];
   mailTemplates: Record<string, { subject: string; body: string }>;
 };
 
 export const defaultSiteContent: SiteContent = {
   name: "Filseka Academy", description: "في السكة أكاديمي — تعلّم الإعلام والإذاعة والبودكاست وصناعة المحتوى.",
   logo: "/logo-1.png", favicon: "/default-favicon.ico", icon512: "/default-icon-512.png", appleIcon: "/default-apple-icon.png", shareImage: "/api/social-image",
+  googleSiteVerification: "", imageAlts: {}, faqs: DEFAULT_FAQS,
   notificationEmail: "", email: "", phone: "", whatsapp: "", mapUrl: "", address: { ar: "", en: "" }, hours: { ar: "", en: "" },
-  images: { heroBackground: "/background.png", aboutBackground: "/background.png", contactBackground: "/background.png", teachersBackground: "/background.png", mobileApp: "/mobile-section.jpeg" },
+  images: { heroBackground: "/background.png", aboutBackground: "/background.png", contactBackground: "/background.png", teachersBackground: "/background.png", blogBackground: "/background.png", mobileApp: "/mobile-section.jpeg" },
   social: { Facebook: "", YouTube: "", LinkedIn: "", Instagram: "", TikTok: "", Telegram: "" },
   pages: Object.fromEntries([
     ["terms", "الشروط والأحكام", "Terms and conditions"], ["privacy", "سياسة الخصوصية", "Privacy policy"],
@@ -51,16 +57,15 @@ const readContent = unstable_cache(async (): Promise<Partial<SiteContent>> => {
   await ensureSiteContentSchema();
   const rows = await sql`SELECT data FROM "SiteContent" WHERE id = 'default'`;
   return (rows[0]?.data ?? {}) as Partial<SiteContent>;
-}, ["site-content-v4"], { revalidate: 60, tags: ["site-content"] });
+}, ["site-content", PUBLIC_CACHE_REVISION], { revalidate: 60, tags: ["site-content"] });
 export const getSiteContent = cache(async (): Promise<SiteContent> => {
   const saved = await readContent();
-  return { ...defaultSiteContent, ...saved, images: { ...defaultSiteContent.images, ...saved.images }, social: { ...defaultSiteContent.social, ...saved.social }, pages: { ...defaultSiteContent.pages, ...saved.pages }, mailTemplates: { ...defaultSiteContent.mailTemplates, ...saved.mailTemplates } };
+  return { ...defaultSiteContent, ...saved, imageAlts: { ...defaultSiteContent.imageAlts, ...saved.imageAlts }, images: { ...defaultSiteContent.images, ...saved.images }, social: { ...defaultSiteContent.social, ...saved.social }, pages: { ...defaultSiteContent.pages, ...saved.pages }, mailTemplates: { ...defaultSiteContent.mailTemplates, ...saved.mailTemplates } };
 });
 export async function saveSiteContent(data: SiteContent) {
   await ensureSiteContentSchema();
   await sql`INSERT INTO "SiteContent" (id, data) VALUES ('default', ${JSON.stringify(data)}::jsonb) ON CONFLICT (id) DO UPDATE SET data = EXCLUDED.data, updated_at = NOW()`;
-  revalidateTag("site-content", { expire: 0 });
-  revalidatePath("/", "layout");
+  purgePublicCaches();
 }
 export function siteUrl() {
   // Never derive security email links from client-controlled request headers.
