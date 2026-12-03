@@ -7,6 +7,7 @@ import { CourseFormSaveOverlay } from "../CourseFormSaveOverlay";
 import { ImageAttachField } from "@/components/ImageAttachField";
 import { LessonVideoPreview } from "@/components/LessonVideoPreview";
 import { HOMEWORK_UI_ENABLED } from "@/lib/ui-features";
+import { CourseIntroField } from "@/components/CourseIntroField";
 
 type CategoryOption = { id: string; name: string; nameAr?: string | null };
 type LessonRow = { title: string; videoUrl: string; content: string; pdfUrl: string; acceptsHomework: boolean; homeworkImageUrl: string };
@@ -43,6 +44,7 @@ export function CreateCourseForm({ teachers = [], canAssignTeacher = false, init
     shortDescAr: "",
     shortDescEn: "",
     imageUrl: "",
+    introVideo: "",
     price: "",
     maxQuizAttempts: "",
     categoryId: "",
@@ -267,6 +269,7 @@ export function CreateCourseForm({ teachers = [], canAssignTeacher = false, init
       shortDescAr: form.shortDescAr.trim() || undefined,
       shortDescEn: form.shortDescEn.trim() || undefined,
       imageUrl: form.imageUrl.trim() || undefined,
+      introVideo: form.introVideo.trim(),
       price: form.price ? parseFloat(form.price) : 0,
       maxQuizAttempts: form.maxQuizAttempts.trim() ? parseInt(form.maxQuizAttempts, 10) : null,
       ...(form.categoryNameAr.trim() || form.categoryNameEn.trim()
@@ -317,13 +320,14 @@ export function CreateCourseForm({ teachers = [], canAssignTeacher = false, init
         {canAssignTeacher && (
           <label className="mb-5 block text-sm font-medium">
             {t("dashboard.coursesRoutePage.courseTeacher")}
-            <select value={teacherId} onChange={(event) => setTeacherId(event.target.value)} className="mt-1 block w-full rounded-[var(--radius-btn)] border border-[var(--color-border)] bg-[var(--color-background)] px-3 py-2">
-              <option value="">{t("dashboard.coursesRoutePage.platformCourse")}</option>
+            <select required value={teacherId} onChange={(event) => setTeacherId(event.target.value)} className="mt-1 block w-full rounded-[var(--radius-btn)] border border-[var(--color-border)] bg-[var(--color-background)] px-3 py-2">
+              <option value="">اختر المدرب المسؤول عن الكورس</option>
               {teachers.map((teacher) => <option key={teacher.id} value={teacher.id}>{teacher.name} ({teacher.email})</option>)}
             </select>
           </label>
         )}
         <h3 className="mb-4 text-lg font-semibold text-[var(--color-foreground)]">{t(`${Cf}.sectionCourseBasics`)}</h3>
+        <CourseIntroField value={form.introVideo} onChange={introVideo => setForm(f => ({ ...f, introVideo }))} />
         <div className="space-y-4">
           <div>
             <label className="block text-sm font-medium text-[var(--color-foreground)]">{t(`${Cf}.courseImageLabel`)}</label>

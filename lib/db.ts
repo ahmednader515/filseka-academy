@@ -2701,7 +2701,7 @@ const listStoreProductsPublicCached = unstable_cache(
       return [] as StoreProductRow[];
     }
   },
-  ["store-products-public-v1"],
+  ["store-products-public-v1", PUBLIC_CACHE_REVISION],
   { revalidate: 60, tags: [HOMEPAGE_CONTENT_TAG] },
 );
 

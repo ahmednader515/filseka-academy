@@ -2,8 +2,9 @@ import { getServerSession } from "@/lib/session";
 import { redirect, notFound } from "next/navigation";
 import Link from "next/link";
 import { authOptions } from "@/lib/auth";
-import { getCourseForEdit } from "@/lib/db";
+import { getCourseForEdit, getUsersByRole } from "@/lib/db";
 import { canManageCourse } from "@/lib/permissions";
+import { getSiteContent } from "@/lib/site-content";
 import { EditCourseForm, type ContentOrderEntry } from "./EditCourseForm";
 
 type Props = { params: Promise<{ id: string }> };
@@ -56,6 +57,8 @@ export default async function EditCoursePage({ params }: Props) {
   if (!canManageCourse(role, session.user.id, createdBy)) {
     redirect("/dashboard");
   }
+  const site = await getSiteContent();
+  const teachers = role === "ADMIN" ? (await getUsersByRole("TEACHER")).map(({ id, name }) => ({ id, name })) : [];
   const initialData = {
     id: String(c.id ?? ""),
     titleEn: String(c.title ?? ""),
@@ -65,6 +68,8 @@ export default async function EditCoursePage({ params }: Props) {
     shortDescAr: String(c.shortDesc ?? c.short_desc ?? ""),
     shortDescEn: String(c.shortDescEn ?? c.short_desc_en ?? ""),
     imageUrl: String(c.imageUrl ?? c.image_url ?? ""),
+    introVideo: site.courseExtras[id]?.introVideo || "",
+    teacherId: teachers.some(teacher => teacher.id === createdBy) ? createdBy || "" : "",
     price: String(Number(c.price ?? 0)),
     isPublished: Boolean(c.isPublished ?? c.is_published ?? true),
     maxQuizAttempts: typeof c.maxQuizAttempts === "number" ? c.maxQuizAttempts : typeof c.max_quiz_attempts === "number" ? c.max_quiz_attempts : null,
@@ -122,7 +127,7 @@ export default async function EditCoursePage({ params }: Props) {
       <h2 className="mt-4 text-xl font-bold text-[var(--color-foreground)]">
         تعديل الكورس
       </h2>
-      <EditCourseForm courseId={id} initialData={initialData} />
+      <EditCourseForm courseId={id} initialData={initialData} teachers={teachers} canAssignTeacher={role === "ADMIN"} />
     </div>
   );
 }

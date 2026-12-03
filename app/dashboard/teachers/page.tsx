@@ -6,6 +6,7 @@ import { ensureTeacherHomepageOrderColumn, getTeachersFeatureEnabled, getUsersBy
 import { userCreatedAtToIso } from "@/lib/i18n/account-dates";
 import { getServerTranslator } from "@/lib/i18n/server";
 import { TeachersAdminClient } from "./TeachersAdminClient";
+import { getSiteContent } from "@/lib/site-content";
 
 function normalizeTeacherHomepageOrder(v: unknown): number | null {
   const n = typeof v === "number" ? v : Number(v);
@@ -26,10 +27,12 @@ export default async function TeachersAdminPage() {
     await ensureTeacherHomepageOrderColumn().catch(() => {});
     raw = await getUsersByRole("TEACHER");
   }
+  const site = await getSiteContent();
   const initialTeachers = raw.map((u) => ({
     id: u.id,
     name: u.name,
     email: u.email,
+    publicProfile: site.teacherExtras[u.id],
     subject: u.teacher_subject ?? null,
     avatarUrl: u.teacher_avatar_url ?? null,
     phone: u.student_number ?? null,

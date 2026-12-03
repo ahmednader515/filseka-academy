@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "@/lib/session";
 import { authOptions } from "@/lib/auth";
+import { saveSiteEntity } from "@/lib/site-content";
+import { publicMediaUrl } from "@/lib/public-profile-validation";
+import { isAllowedRequestOrigin } from "@/lib/request-origin";
 import {
   getCoursesPublished,
   courseExistsBySlug,
@@ -38,6 +41,7 @@ export async function POST(request: NextRequest) {
   if (!session || (session.user.role !== "ADMIN" && session.user.role !== "ASSISTANT_ADMIN" && session.user.role !== "TEACHER")) {
     return NextResponse.json({ error: "غير مصرح" }, { status: 403 });
   }
+  if (!isAllowedRequestOrigin(request)) return NextResponse.json({ error: "INVALID_ORIGIN" }, { status: 403 });
 
   let body: {
     teacherId?: string;
@@ -52,6 +56,8 @@ export async function POST(request: NextRequest) {
     shortDescAr?: string;
     shortDescEn?: string;
     imageUrl?: string;
+    introVideo?: unknown;
+    isPublished?: boolean;
     price?: number;
     maxQuizAttempts?: number | null;
     categoryId?: string | null;
@@ -70,6 +76,9 @@ export async function POST(request: NextRequest) {
   }
 
   let creatorId = session.user.id;
+  const introVideo = publicMediaUrl.safeParse(body.introVideo ?? "");
+  if (!introVideo.success) return NextResponse.json({ error: "رابط الفيديو التعريفي غير صالح" }, { status: 400 });
+  if (session.user.role === "ADMIN" && !body.teacherId?.trim()) return NextResponse.json({ error: "اختر المدرب المسؤول عن الكورس" }, { status: 400 });
   if (body.teacherId != null) {
     if (session.user.role !== "ADMIN") {
       return NextResponse.json({ error: "غير مصرح" }, { status: 403 });
@@ -140,7 +149,7 @@ export async function POST(request: NextRequest) {
       short_desc_en: (body.shortDescEn ?? "").trim() || null,
       image_url: body.imageUrl?.trim() || null,
       price: body.price ?? 0,
-      is_published: true,
+      is_published: body.isPublished !== false,
       created_by_id: creatorId,
       max_quiz_attempts: body.maxQuizAttempts ?? null,
       category_id: categoryId,
@@ -223,5 +232,6 @@ export async function POST(request: NextRequest) {
     }
   }
 
+  await saveSiteEntity("courseExtras", course.id, { introVideo: introVideo.data, seoTitle: "", seoDescription: "", seoImage: "" });
   return NextResponse.json({ id: course.id, title: course.title, slug: course.slug });
 }

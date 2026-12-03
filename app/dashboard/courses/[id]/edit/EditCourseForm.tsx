@@ -7,6 +7,7 @@ import { CourseFormSaveOverlay } from "../../CourseFormSaveOverlay";
 import { ImageAttachField } from "@/components/ImageAttachField";
 import { LessonVideoPreview } from "@/components/LessonVideoPreview";
 import { HOMEWORK_UI_ENABLED } from "@/lib/ui-features";
+import { CourseIntroField } from "@/components/CourseIntroField";
 
 type CategoryOption = { id: string; name: string; nameAr?: string | null };
 type LessonRow = { id?: string; title: string; videoUrl: string; content: string; pdfUrl: string; acceptsHomework: boolean; homeworkImageUrl: string };
@@ -29,6 +30,8 @@ type InitialData = {
   shortDescAr: string;
   shortDescEn: string;
   imageUrl: string;
+  introVideo: string;
+  teacherId: string;
   price: string;
   isPublished: boolean;
   maxQuizAttempts: number | null;
@@ -49,7 +52,7 @@ function emptyQuestion(): QuestionRow {
   return { type: "MULTIPLE_CHOICE", questionText: "", questionImageUrl: "", options: [{ text: "", isCorrect: false }] };
 }
 
-export function EditCourseForm({ courseId, initialData }: { courseId: string; initialData: InitialData }) {
+export function EditCourseForm({ courseId, initialData, teachers = [], canAssignTeacher = false }: { courseId: string; initialData: InitialData; teachers?: { id: string; name: string }[]; canAssignTeacher?: boolean }) {
   const router = useRouter();
   const t = useT();
   const Cf = "dashboard.courseForm";
@@ -59,6 +62,7 @@ export function EditCourseForm({ courseId, initialData }: { courseId: string; in
   ];
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [teacherId, setTeacherId] = useState(initialData.teacherId);
   const [categories, setCategories] = useState<CategoryOption[]>([]);
   const [form, setForm] = useState({
     titleAr: initialData.titleAr,
@@ -68,6 +72,7 @@ export function EditCourseForm({ courseId, initialData }: { courseId: string; in
     shortDescAr: initialData.shortDescAr,
     shortDescEn: initialData.shortDescEn,
     imageUrl: initialData.imageUrl,
+    introVideo: initialData.introVideo,
     price: initialData.price,
     isPublished: initialData.isPublished,
     maxQuizAttempts: initialData.maxQuizAttempts != null ? String(initialData.maxQuizAttempts) : "",
@@ -311,6 +316,7 @@ export function EditCourseForm({ courseId, initialData }: { courseId: string; in
       );
 
     const payload = {
+      ...(canAssignTeacher && teacherId ? { teacherId } : {}),
       titleAr: form.titleAr.trim(),
       titleEn: form.titleEn.trim(),
       descriptionAr: form.descriptionAr.trim(),
@@ -318,6 +324,7 @@ export function EditCourseForm({ courseId, initialData }: { courseId: string; in
       shortDescAr: form.shortDescAr.trim() || undefined,
       shortDescEn: form.shortDescEn.trim() || undefined,
       imageUrl: form.imageUrl.trim() || undefined,
+      introVideo: form.introVideo.trim(),
       price: form.price ? parseFloat(form.price) : 0,
       isPublished: form.isPublished,
       maxQuizAttempts: form.maxQuizAttempts.trim() ? parseInt(form.maxQuizAttempts, 10) : null,
@@ -366,6 +373,13 @@ export function EditCourseForm({ courseId, initialData }: { courseId: string; in
         </div>
       )}
 
+      {canAssignTeacher && <label className="my-5 block text-sm font-medium">المدرب المسؤول عن الكورس
+        <select className="mt-2 w-full rounded border border-[var(--color-border)] bg-[var(--color-background)] p-3" value={teacherId} onChange={event => setTeacherId(event.target.value)}>
+          <option value="">لم يتم ربط مدرب — اختر المدرب الصحيح</option>
+          {teachers.map(teacher => <option key={teacher.id} value={teacher.id}>{teacher.name}</option>)}
+        </select>
+      </label>}
+      <CourseIntroField value={form.introVideo} onChange={introVideo => setForm(f => ({ ...f, introVideo }))} />
       <section className="rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface)] p-6">
         <h3 className="mb-4 text-lg font-semibold text-[var(--color-foreground)]">{t(`${Cf}.sectionCourseBasics`)}</h3>
         <div className="space-y-4">

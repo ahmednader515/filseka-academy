@@ -7,8 +7,15 @@ import { resolveImageAlt } from "../lib/image-alt";
 import { cleanTeacherSubject } from "../lib/teacher-specialty";
 import { siteContentSchema } from "../lib/site-content-validation";
 import { CourseIntroVideo } from "../components/CourseIntroVideo";
+import { storeContentError } from "../lib/store-content";
+import { teacherPublicProfileSchema } from "../lib/public-profile-validation";
 
 const alts = { cover: { ar: " وصف الصورة ", en: "" } };
+assert(storeContentError("عنوان", "عنوان", "/image.png"));
+assert(storeContentError("عنوان", "وصف واضح ومختلف عن العنوان للمنتج التعليمي", ""));
+assert.equal(storeContentError("عنوان", "وصف واضح ومختلف عن العنوان للمنتج التعليمي", "/image.png"), null);
+assert(!teacherPublicProfileSchema.safeParse({ bio: { ar: "نبذة", en: "" }, social: { Instagram: "javascript:alert(1)" } }).success);
+console.log("PASS product completeness and teacher social validation");
 assert.equal(resolveImageAlt(alts, "cover", "en", "fallback"), "وصف الصورة");
 assert.equal(resolveImageAlt(alts, "missing", "ar", "عنوان الكورس"), "عنوان الكورس");
 console.log("PASS editable image alt and localized fallback");

@@ -167,7 +167,7 @@ export default async function CoursePage({ params }: Props) {
   const liveStreams = canAccessContent ? await getLiveStreamsByCourseId(course.id) : [];
   const instructorId = String((course as Record<string, unknown>).createdById ?? course.created_by_id ?? "");
   const instructor = instructorId ? await getUserById(instructorId).catch(() => null) : null;
-  const instructorName = instructor?.role === "TEACHER" ? instructor.name : "Filseka Academy";
+  const instructorName = instructor?.role === "TEACHER" ? instructor.name : null;
   const formatStreamDate = (d: Date | string) => {
     const date = typeof d === "string" ? new Date(d) : d;
     return new Intl.DateTimeFormat(locale === "ar" ? "ar-EG" : "en-US", { dateStyle: "medium", timeStyle: "short" }).format(date);
@@ -177,10 +177,10 @@ export default async function CoursePage({ params }: Props) {
 
   return (
     <div className="course-detail-page relative isolate min-h-screen overflow-hidden bg-black text-white">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd({ "@context": "https://schema.org", "@type": "Course", "@id": `${siteUrl()}/courses/${encodeURIComponent(course.slug)}#course`, ...(courseImageUrl ? { image: new URL(courseImageUrl, siteUrl()).href } : {}), inLanguage: locale, name: title, description: courseDescription, url: `${siteUrl()}/courses/${encodeURIComponent(course.slug)}`, provider: { "@type": "EducationalOrganization", name: site.name, sameAs: siteUrl() }, ...(instructor?.role === "TEACHER" ? { author: teacherSchema(siteUrl(), { id: instructor.id, name: instructorName, teacherSubject: instructor.teacher_subject, teacherAvatarUrl: instructor.teacher_avatar_url, bio: site.teacherExtras[instructor.id]?.bio[locale], social: site.teacherExtras[instructor.id]?.social }, site.name), hasCourseInstance: { "@type": "CourseInstance", instructor: { "@type": "Person", "@id": `${siteUrl()}/#teacher-${encodeURIComponent(instructor.id)}`, name: instructorName } } } : {}), offers: { "@type": "Offer", price: coursePrice, priceCurrency: "EGP", category: coursePrice > 0 ? "Paid" : "Free", url: `${siteUrl()}/courses/${encodeURIComponent(course.slug)}` } }) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd({ "@context": "https://schema.org", "@type": "Course", "@id": `${siteUrl()}/courses/${encodeURIComponent(course.slug)}#course`, ...(courseImageUrl ? { image: new URL(courseImageUrl, siteUrl()).href } : {}), inLanguage: locale, name: title, description: courseDescription, url: `${siteUrl()}/courses/${encodeURIComponent(course.slug)}`, provider: { "@type": "EducationalOrganization", name: site.name, sameAs: siteUrl() }, ...(instructor?.role === "TEACHER" ? { author: teacherSchema(siteUrl(), { id: instructor.id, name: instructor.name, teacherSubject: instructor.teacher_subject, teacherAvatarUrl: instructor.teacher_avatar_url, bio: site.teacherExtras[instructor.id]?.bio[locale], social: site.teacherExtras[instructor.id]?.social }, site.name), hasCourseInstance: { "@type": "CourseInstance", instructor: { "@type": "Person", "@id": `${siteUrl()}/#teacher-${encodeURIComponent(instructor.id)}`, name: instructor.name } } } : {}), offers: { "@type": "Offer", price: coursePrice, priceCurrency: "EGP", category: coursePrice > 0 ? "Paid" : "Free", url: `${siteUrl()}/courses/${encodeURIComponent(course.slug)}` } }) }} />
       {courseImageUrl ? (
         <div className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[760px] overflow-hidden" aria-hidden="true">
-          <img src={courseImageUrl} alt="" className="h-full w-full scale-110 object-cover opacity-40 blur-3xl" />
+          <div style={{ backgroundImage: `url(${JSON.stringify(courseImageUrl)})` }} className="h-full w-full scale-110 bg-cover bg-center opacity-40 blur-3xl" />
           <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(12,8,9,0.32)_0%,rgba(5,5,5,0.84)_68%,#050505_100%)]" />
           <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_70%_10%,rgba(225,29,46,0.2),transparent_48%)]" />
         </div>
@@ -202,7 +202,7 @@ export default async function CoursePage({ params }: Props) {
           ) : null}
           <h1 className="text-2xl font-bold leading-snug text-white sm:text-[27px]">{title}</h1>
           {session?.user.role === "STUDENT" && (isEnrolled || hasFullStudentAccess || allowedLessonIds.length > 0) && <CourseCompletion courseId={course.id} />}
-          <p className="mt-3 text-sm text-white/65">{locale === "ar" ? "بواسطة " : "By "}<span className="font-semibold text-sky-300">{instructorName}</span></p>
+          {instructorName && <p className="mt-3 text-sm text-white/65">{locale === "ar" ? "بواسطة " : "By "}<span className="font-semibold text-sky-300">{instructorName}</span></p>}
           {categoryName ? (
             <div className="mt-1 text-sm">
               {categorySlug ? <Link href={`/courses?category=${encodeURIComponent(categorySlug)}`} className="text-red-300 underline decoration-red-300/70 underline-offset-4">{locale === "ar" ? "الكورسات التدريبية" : "Courses"}</Link> : <span className="text-red-300 underline underline-offset-4">{categoryName}</span>}
@@ -211,7 +211,7 @@ export default async function CoursePage({ params }: Props) {
 
           <ul className="mt-5 space-y-2.5 border-t border-white/10 pt-4 text-sm text-white/75">
             {courseDuration ? <li className="flex items-center justify-between gap-3"><span>{locale === "ar" ? "مدة الكورس" : "Course duration"}</span><span>{courseDuration}</span></li> : null}
-            <li className="flex items-center justify-between gap-3"><span>{locale === "ar" ? "عدد الدروس" : "Lessons"}</span><span>{course.lessons.length}</span></li>
+            {course.lessons.length > 0 && <li className="flex items-center justify-between gap-3"><span>{locale === "ar" ? "عدد الدروس الإلكترونية" : "Online lessons"}</span><span>{course.lessons.length}</span></li>}
             {courseLevelLabel ? <li className="flex items-center justify-between gap-3"><span>{locale === "ar" ? "المستوى" : "Level"}</span><span>{courseLevelLabel}</span></li> : null}
           </ul>
 

@@ -2,6 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "@/lib/session";
 import { hash } from "bcryptjs";
 import { authOptions } from "@/lib/auth";
+import { getSiteContent, saveSiteEntity } from "@/lib/site-content";
+import { teacherPublicProfileSchema } from "@/lib/public-profile-validation";
+import { isAllowedRequestOrigin } from "@/lib/request-origin";
 import {
   deleteTeacherUser,
   getUserByEmailExcludingId,
@@ -17,6 +20,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     return NextResponse.json({ error: "غير مصرح" }, { status: 403 });
   }
   const { id } = await params;
+  if (!isAllowedRequestOrigin(request)) return NextResponse.json({ error: "INVALID_ORIGIN" }, { status: 403 });
   const target = await getUserById(id);
   if (!target || target.role !== "TEACHER") {
     return NextResponse.json({ error: "الخبير غير موجود" }, { status: 404 });
@@ -29,6 +33,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     phone?: string | null;
     teacherSubject?: string | null;
     teacherAvatarUrl?: string | null;
+    publicProfile?: unknown;
   };
   try {
     body = await request.json();
@@ -37,6 +42,8 @@ export async function PATCH(request: NextRequest, { params }: Params) {
   }
 
   const patch: Parameters<typeof updateUser>[1] = {};
+  const profile = body.publicProfile === undefined ? null : teacherPublicProfileSchema.safeParse(body.publicProfile);
+  if (profile && !profile.success) return NextResponse.json({ error: "راجع نبذة المدرب وروابط السوشيال" }, { status: 400 });
 
   if (body.name !== undefined) {
     const name = body.name.trim();
@@ -75,18 +82,20 @@ export async function PATCH(request: NextRequest, { params }: Params) {
     patch.teacher_avatar_url = u.length ? u.slice(0, 2000) : null;
   }
 
-  if (Object.keys(patch).length === 0) {
+  if (Object.keys(patch).length === 0 && !profile) {
     return NextResponse.json({ error: "لا توجد حقول للتحديث" }, { status: 400 });
   }
 
   try {
-    await updateUser(id, patch);
+    if (Object.keys(patch).length) await updateUser(id, patch);
+    if (profile?.success) await saveSiteEntity("teacherExtras", id, profile.data);
   } catch (e) {
     console.error("PATCH /api/dashboard/teachers/[id]", e);
     return NextResponse.json({ error: "فشل تحديث الحساب" }, { status: 500 });
   }
 
   const updated = await getUserById(id);
+  const site = await getSiteContent();
   return NextResponse.json({
     success: true,
     teacher: updated
@@ -94,6 +103,7 @@ export async function PATCH(request: NextRequest, { params }: Params) {
           id: updated.id,
           name: updated.name,
           email: updated.email,
+          publicProfile: site.teacherExtras[id],
           student_number: updated.student_number ?? null,
           teacher_subject: (updated as { teacher_subject?: string | null }).teacher_subject ?? null,
           teacher_avatar_url: (updated as { teacher_avatar_url?: string | null }).teacher_avatar_url ?? null,

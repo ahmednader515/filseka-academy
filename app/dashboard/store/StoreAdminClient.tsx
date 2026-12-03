@@ -6,6 +6,7 @@ import { useT } from "@/components/LocaleProvider";
 import { useDashboardTable } from "@/lib/i18n/dashboard-table";
 import { fillMessage } from "@/lib/i18n/interpolate";
 import type { StoreProduct } from "@/lib/types";
+import { storeContentError } from "@/lib/store-content";
 
 type AdminPurchaseRow = {
   purchaseId: string;
@@ -152,6 +153,8 @@ export function StoreAdminClient({
     e.preventDefault();
     setError("");
     setSuccess("");
+    const contentError = storeContentError(title, description, imageUrl);
+    if (contentError) return setError(contentError);
     const p = Number(price);
     const cRaw = costPrice.trim() === "" ? 0 : Number(costPrice);
     if (!title.trim() || !Number.isFinite(p) || p < 0) {
@@ -259,6 +262,8 @@ export function StoreAdminClient({
     if (!editingId) return;
     setError("");
     setSuccess("");
+    const contentError = storeContentError(editTitle, editDescription, editImageUrl);
+    if (contentError) return setError(contentError);
     const p = Number(editPrice);
     const ec = editCostPrice.trim() === "" ? 0 : Number(editCostPrice);
     if (!editTitle.trim() || !Number.isFinite(p) || p < 0) {

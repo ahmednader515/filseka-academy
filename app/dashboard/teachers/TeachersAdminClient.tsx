@@ -1,5 +1,7 @@
 "use client";
 import { DashboardDialog } from "@/components/DashboardDialog";
+import { TeacherProfileFields } from "@/components/TeacherProfileFields";
+import { emptyTeacherProfile, type TeacherPublicProfile } from "@/lib/public-profile-validation";
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -9,6 +11,7 @@ import { useDashboardTable } from "@/lib/i18n/dashboard-table";
 import { fillMessage } from "@/lib/i18n/interpolate";
 
 export type TeacherRow = {
+  publicProfile?: TeacherPublicProfile;
   id: string;
   name: string;
   email: string;
@@ -19,6 +22,7 @@ export type TeacherRow = {
 };
 
 type ApiTeacher = {
+  publicProfile?: TeacherPublicProfile;
   id: string;
   name: string;
   email: string;
@@ -49,6 +53,7 @@ function mapApiToRows(list: ApiTeacher[]): TeacherRow[] {
     id: t.id,
     name: t.name,
     email: t.email,
+    publicProfile: t.publicProfile,
     subject: t.teacher_subject ?? null,
     avatarUrl: t.teacher_avatar_url ?? null,
     phone: t.student_number ?? null,
@@ -82,6 +87,8 @@ export function TeachersAdminClient({
   const [password, setPassword] = useState("");
   const [subject, setSubject] = useState("");
   const [avatarUrl, setAvatarUrl] = useState("");
+  const [publicProfile, setPublicProfile] = useState(emptyTeacherProfile);
+  const [editPublicProfile, setEditPublicProfile] = useState(emptyTeacherProfile);
   const [createImageUploading, setCreateImageUploading] = useState(false);
   const [createImageError, setCreateImageError] = useState("");
 
@@ -150,6 +157,7 @@ export function TeachersAdminClient({
         phone: phone.trim() || undefined,
         teacherSubject: subject.trim() || null,
         teacherAvatarUrl: avatarUrl.trim() || null,
+        publicProfile,
       }),
     });
     const data = await res.json().catch(() => ({}));
@@ -165,6 +173,7 @@ export function TeachersAdminClient({
     setPassword("");
     setSubject("");
     setAvatarUrl("");
+    setPublicProfile(emptyTeacherProfile());
     setCreateImageError("");
     await reloadTeachers();
     router.refresh();
@@ -180,6 +189,7 @@ export function TeachersAdminClient({
     setEditPassword("");
     setEditSubject(row.subject ?? "");
     setEditAvatarUrl(row.avatarUrl ?? "");
+    setEditPublicProfile(row.publicProfile || emptyTeacherProfile());
     setEditImageError("");
     setEditOpen(true);
   }
@@ -203,6 +213,7 @@ export function TeachersAdminClient({
       phone: editPhone.trim(),
       teacherSubject: editSubject.trim() || null,
       teacherAvatarUrl: editAvatarUrl.trim() || null,
+      publicProfile: editPublicProfile,
     };
     if (editPassword.trim()) body.password = editPassword.trim();
     const res = await fetch(`/api/dashboard/teachers/${encodeURIComponent(editingId)}`, {
@@ -349,6 +360,7 @@ export function TeachersAdminClient({
             <h2 className="text-lg font-semibold text-[var(--color-foreground)]">{t(`${Ta}.createTitle`)}</h2>
             <p className="mt-1 text-sm text-[var(--color-muted)]">{t(`${Ta}.createIntro`)}</p>
             <form onSubmit={createTeacher} className="mt-4 grid max-w-2xl gap-4 sm:grid-cols-2">
+              <TeacherProfileFields value={publicProfile} onChange={setPublicProfile} />
               <div className="sm:col-span-2">
                 <label className="block text-sm font-medium text-[var(--color-foreground)]">{t(`${Ta}.labelName`)}</label>
                 <input
@@ -581,6 +593,7 @@ export function TeachersAdminClient({
               {t(`${Ta}.editModalTitle`)}
             </h3>
             <form onSubmit={(e) => void submitEdit(e)} className="mt-4 space-y-4">
+              <TeacherProfileFields value={editPublicProfile} onChange={setEditPublicProfile} />
               <div>
                 <label className="block text-sm font-medium text-[var(--color-foreground)]">{t(`${Ta}.labelName`)}</label>
                 <input

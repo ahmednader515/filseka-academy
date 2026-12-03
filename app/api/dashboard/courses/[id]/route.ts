@@ -2,6 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "@/lib/session";
 import { authOptions } from "@/lib/auth";
 import { canManageCourse } from "@/lib/permissions";
+import { saveSiteEntity } from "@/lib/site-content";
+import { publicMediaUrl } from "@/lib/public-profile-validation";
+import { isAllowedRequestOrigin } from "@/lib/request-origin";
 import {
   getCourseById,
   getCourseForEdit,
@@ -15,6 +18,8 @@ import {
   findCategoryByNameForDashboard,
   createCategory,
   categoryIsManageableOnDashboard,
+  getUserById,
+  assignCourseToTeacher,
 } from "@/lib/db";
 
 type LessonInput = { id?: string; title: string; titleAr?: string; videoUrl?: string; content?: string; pdfUrl?: string; acceptsHomework?: boolean; homeworkImageUrl?: string };
@@ -32,6 +37,7 @@ export async function PUT(
   if (!session) {
     return NextResponse.json({ error: "غير مصرح" }, { status: 403 });
   }
+  if (!isAllowedRequestOrigin(request)) return NextResponse.json({ error: "INVALID_ORIGIN" }, { status: 403 });
 
   const { id } = await params;
   let body: {
@@ -45,6 +51,8 @@ export async function PUT(
     shortDescAr?: string;
     shortDescEn?: string;
     imageUrl?: string;
+    introVideo?: unknown;
+    teacherId?: string;
     price?: number;
     isPublished?: boolean;
     maxQuizAttempts?: number | null;
@@ -72,6 +80,13 @@ export async function PUT(
     return NextResponse.json({ error: "غير مصرح" }, { status: 403 });
   }
   const slug = (course as { slug?: string }).slug ?? "";
+  if (body.teacherId !== undefined) {
+    if (session.user.role !== "ADMIN") return NextResponse.json({ error: "غير مصرح بتغيير المدرب" }, { status: 403 });
+    const teacher = typeof body.teacherId === "string" ? await getUserById(body.teacherId.trim()) : null;
+    if (!teacher || teacher.role !== "TEACHER") return NextResponse.json({ error: "المدرب غير صالح" }, { status: 400 });
+  }
+  const introVideo = body.introVideo === undefined ? null : publicMediaUrl.safeParse(body.introVideo);
+  if (introVideo && !introVideo.success) return NextResponse.json({ error: "رابط الفيديو التعريفي غير صالح" }, { status: 400 });
 
   const titleAr = (body.titleAr ?? body.title)?.trim();
   const titleEn = (body.titleEn ?? body.title)?.trim();
@@ -135,6 +150,8 @@ export async function PUT(
     ...(categoryId !== undefined && { category_id: categoryId }),
     ...(body.acceptsHomework !== undefined && { accepts_homework: body.acceptsHomework }),
   });
+  if (introVideo?.success) await saveSiteEntity("courseExtras", id, { introVideo: introVideo.data });
+  if (body.teacherId) await assignCourseToTeacher(id, body.teacherId.trim());
 
   const lessons = body.lessons ?? [];
   const quizzes = body.quizzes ?? [];

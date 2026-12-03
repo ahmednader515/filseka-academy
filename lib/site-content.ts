@@ -67,6 +67,19 @@ export async function saveSiteContent(data: SiteContent) {
   await sql`INSERT INTO "SiteContent" (id, data) VALUES ('default', ${JSON.stringify(data)}::jsonb) ON CONFLICT (id) DO UPDATE SET data = EXCLUDED.data, updated_at = NOW()`;
   purgePublicCaches();
 }
+// Merge just this entity atomically so simultaneous form saves preserve other CMS edits.
+export async function saveSiteEntity(section: "courseExtras" | "teacherExtras", id: string, entry: Record<string, unknown>) {
+  await ensureSiteContentSchema();
+  const json = JSON.stringify(entry);
+  const defaults = section === "courseExtras" ? { introVideo: "", seoTitle: "", seoDescription: "", seoImage: "" } : { bio: { ar: "", en: "" }, social: {} };
+  const initial = JSON.stringify({ [section]: { [id]: { ...defaults, ...entry } } });
+  const defaultJson = JSON.stringify(defaults);
+  await sql`INSERT INTO "SiteContent" (id, data) VALUES ('default', ${initial}::jsonb)
+    ON CONFLICT (id) DO UPDATE SET data = "SiteContent".data || jsonb_build_object(${section}::text,
+      COALESCE("SiteContent".data -> ${section}::text, '{}'::jsonb) || jsonb_build_object(${id}::text,
+        ${defaultJson}::jsonb || COALESCE("SiteContent".data -> ${section}::text -> ${id}::text, '{}'::jsonb) || ${json}::jsonb)), updated_at = NOW()`;
+  purgePublicCaches();
+}
 export function siteUrl() {
   // Never derive security email links from client-controlled request headers.
   return new URL(process.env.SITE_URL || "https://www.felseka-academy.com").origin;

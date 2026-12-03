@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "@/lib/session";
 import { authOptions } from "@/lib/auth";
-import { deleteStoreProduct, updateStoreProduct } from "@/lib/db";
+import { deleteStoreProduct, updateStoreProduct, listStoreProductsAll } from "@/lib/db";
+import { storeContentError } from "@/lib/store-content";
+import { isAllowedRequestOrigin } from "@/lib/request-origin";
 
 export async function PATCH(
   request: NextRequest,
@@ -12,6 +14,7 @@ export async function PATCH(
     return NextResponse.json({ error: "غير مصرح" }, { status: 403 });
   }
   const { id } = await params;
+  if (!isAllowedRequestOrigin(request)) return NextResponse.json({ error: "INVALID_ORIGIN" }, { status: 403 });
   let body: {
     title?: string;
     description?: string;
@@ -27,6 +30,10 @@ export async function PATCH(
     return NextResponse.json({ error: "طلب غير صالح" }, { status: 400 });
   }
   try {
+    const product = (await listStoreProductsAll()).find(product => product.id === id);
+    if (!product) return NextResponse.json({ error: "المنتج غير موجود" }, { status: 404 });
+    const contentError = storeContentError(String(body.title ?? product.title), String(body.description ?? product.description), body.imageUrl === undefined ? product.imageUrl || "" : String(body.imageUrl ?? ""));
+    if (contentError) return NextResponse.json({ error: contentError }, { status: 400 });
     let cost_price: number | undefined;
     if (body.costPrice !== undefined) {
       const c = Number(body.costPrice);

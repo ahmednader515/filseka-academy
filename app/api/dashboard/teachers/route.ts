@@ -3,6 +3,9 @@ import { getServerSession } from "@/lib/session";
 import { hash } from "bcryptjs";
 import { authOptions } from "@/lib/auth";
 import { createUser, getTeachersFeatureEnabled, getUserByEmail, getUsersByRole } from "@/lib/db";
+import { getSiteContent, saveSiteEntity } from "@/lib/site-content";
+import { teacherPublicProfileSchema, emptyTeacherProfile } from "@/lib/public-profile-validation";
+import { isAllowedRequestOrigin } from "@/lib/request-origin";
 
 export async function GET() {
   const session = await getServerSession(authOptions);
@@ -11,12 +14,14 @@ export async function GET() {
   }
   const enabled = await getTeachersFeatureEnabled();
   const teachers = enabled ? await getUsersByRole("TEACHER") : [];
+  const site = await getSiteContent();
   return NextResponse.json({
     teachersEnabled: enabled,
     teachers: teachers.map((u) => ({
       id: u.id,
       name: u.name,
       email: u.email,
+      publicProfile: site.teacherExtras[u.id] || emptyTeacherProfile(),
       student_number: u.student_number ?? null,
       teacher_subject: (u as { teacher_subject?: string | null }).teacher_subject ?? null,
       teacher_avatar_url: (u as { teacher_avatar_url?: string | null }).teacher_avatar_url ?? null,
@@ -31,6 +36,7 @@ export async function POST(request: NextRequest) {
   if (!session || session.user.role !== "ADMIN") {
     return NextResponse.json({ error: "غير مصرح" }, { status: 403 });
   }
+  if (!isAllowedRequestOrigin(request)) return NextResponse.json({ error: "INVALID_ORIGIN" }, { status: 403 });
   const enabled = await getTeachersFeatureEnabled();
   if (!enabled) {
     return NextResponse.json({ error: "فعّل ميزة المعلمين أولاً من لوحة التحكم" }, { status: 400 });
@@ -42,6 +48,7 @@ export async function POST(request: NextRequest) {
     phone?: string;
     teacherSubject?: string | null;
     teacherAvatarUrl?: string | null;
+    publicProfile?: unknown;
   };
   try {
     body = await request.json();
@@ -49,6 +56,8 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "طلب غير صالح" }, { status: 400 });
   }
   const name = body.name?.trim();
+  const profile = teacherPublicProfileSchema.safeParse(body.publicProfile ?? emptyTeacherProfile());
+  if (!profile.success) return NextResponse.json({ error: "راجع نبذة المدرب وروابط السوشيال" }, { status: 400 });
   const email = body.email?.trim().toLowerCase();
   const password = body.password?.trim();
   const phone = body.phone?.trim() || null;
@@ -84,6 +93,7 @@ export async function POST(request: NextRequest) {
       teacher_subject,
       teacher_avatar_url,
     });
+    await saveSiteEntity("teacherExtras", user.id, profile.data);
     return NextResponse.json({ success: true, id: user.id, email: user.email });
   } catch (e) {
     console.error("POST /api/dashboard/teachers", e);

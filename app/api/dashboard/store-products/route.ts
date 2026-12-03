@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "@/lib/session";
 import { authOptions } from "@/lib/auth";
 import { createStoreProduct, listStoreProductsAll } from "@/lib/db";
+import { storeContentError } from "@/lib/store-content";
+import { isAllowedRequestOrigin } from "@/lib/request-origin";
 
 export async function GET() {
   const session = await getServerSession(authOptions);
@@ -21,6 +23,7 @@ export async function POST(request: NextRequest) {
   if (!session || session.user.role !== "ADMIN") {
     return NextResponse.json({ error: "غير مصرح" }, { status: 403 });
   }
+  if (!isAllowedRequestOrigin(request)) return NextResponse.json({ error: "INVALID_ORIGIN" }, { status: 403 });
   let body: {
     title?: string;
     description?: string;
@@ -36,6 +39,8 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "طلب غير صالح" }, { status: 400 });
   }
   const title = String(body.title ?? "").trim();
+  const contentError = storeContentError(title, String(body.description ?? ""), String(body.imageUrl ?? ""));
+  if (contentError) return NextResponse.json({ error: contentError }, { status: 400 });
   if (!title) return NextResponse.json({ error: "اسم المنتج مطلوب" }, { status: 400 });
   const price = Number(body.price ?? 0);
   if (!Number.isFinite(price) || price < 0) {
