@@ -31,6 +31,7 @@ type InitialData = {
   shortDescEn: string;
   imageUrl: string;
   introVideo: string;
+  lectureCount: number | null;
   teacherId: string;
   price: string;
   isPublished: boolean;
@@ -73,6 +74,7 @@ export function EditCourseForm({ courseId, initialData, teachers = [], canAssign
     shortDescEn: initialData.shortDescEn,
     imageUrl: initialData.imageUrl,
     introVideo: initialData.introVideo,
+    lectureCount: initialData.lectureCount == null ? "" : String(initialData.lectureCount),
     price: initialData.price,
     isPublished: initialData.isPublished,
     maxQuizAttempts: initialData.maxQuizAttempts != null ? String(initialData.maxQuizAttempts) : "",
@@ -325,6 +327,7 @@ export function EditCourseForm({ courseId, initialData, teachers = [], canAssign
       shortDescEn: form.shortDescEn.trim() || undefined,
       imageUrl: form.imageUrl.trim() || undefined,
       introVideo: form.introVideo.trim(),
+      lectureCount: form.lectureCount.trim() === "" ? null : Number(form.lectureCount),
       price: form.price ? parseFloat(form.price) : 0,
       isPublished: form.isPublished,
       maxQuizAttempts: form.maxQuizAttempts.trim() ? parseInt(form.maxQuizAttempts, 10) : null,
@@ -379,6 +382,10 @@ export function EditCourseForm({ courseId, initialData, teachers = [], canAssign
           {teachers.map(teacher => <option key={teacher.id} value={teacher.id}>{teacher.name}</option>)}
         </select>
       </label>}
+      <label className="block">عدد المحاضرات / Number of lectures
+        <input type="number" min="0" max="100000" step="1" value={form.lectureCount} onChange={e => setForm(f => ({ ...f, lectureCount: e.target.value }))} />
+        <span className="block text-sm text-white/60">اتركه فارغًا لإخفائه من صفحة الكورس / Leave blank to hide</span>
+      </label>
       <CourseIntroField value={form.introVideo} onChange={introVideo => setForm(f => ({ ...f, introVideo }))} />
       <section className="rounded-[var(--radius-card)] border border-[var(--color-border)] bg-[var(--color-surface)] p-6">
         <h3 className="mb-4 text-lg font-semibold text-[var(--color-foreground)]">{t(`${Cf}.sectionCourseBasics`)}</h3>

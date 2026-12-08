@@ -27,19 +27,16 @@ export default async function HomePage() {
   const heroCtaLabel = pickLocalizedText(locale, homepageSettings.ctaButtonText, homepageSettings.ctaButtonTextEn)
     || (locale === "ar" ? "اكتشف الكورسات" : "Explore courses");
   const homepageCopy = resolveHomepageCopy(homepageSettings.homepageTextOverrides, locale);
-  const defaultHeroTitle = locale === "ar" ? "في السكة أكاديمي" : "Filsaka Academy";
+  const defaultHeroTitle = locale === "ar"
+    ? "في السكة أكاديمي — كورسات الإعلام والإذاعة والتمثيل والدوبلاج"
+    : "Filsaka Academy — Media, Radio, Acting and Dubbing Courses";
   const defaultHeroSubtitle = locale === "ar"
     ? "منصة متكاملة لصناعة الإعلاميين"
     : "An integrated academy for the next generation of media professionals";
-  const heroTitle =
-    configuredHeroTitle === "أستاذ / عصام محي" ||
-    configuredHeroTitle.toLowerCase() === "filseka academy" ||
-    configuredHeroTitle === "ابدأ رحلتك التعليمية مع فِلسِكة" ||
-    configuredHeroTitle.startsWith("ابدأ رحلتك التعليمية") ||
-    configuredHeroTitle === "Your next learning journey starts here" ||
-    (locale === "en" && configuredHeroTitle === "ابدأ رحلتك التعليمية مع فِلسِكة")
-      ? defaultHeroTitle
-      : configuredHeroTitle || defaultHeroTitle;
+  const legacyHeroTitles = ["أستاذ / عصام محي", "filseka academy", "filsaka academy", "في السكة أكاديمي", "ابدأ رحلتك التعليمية مع فِلسِكة", "your next learning journey starts here"];
+  const heroTitle = !configuredHeroTitle || legacyHeroTitles.includes(configuredHeroTitle.toLowerCase()) || configuredHeroTitle.startsWith("ابدأ رحلتك التعليمية")
+    ? defaultHeroTitle
+    : configuredHeroTitle;
   const heroSubtitle =
     configuredHeroSubtitle === "ادرسها... يمكن تفهم المعلومة صح!" ||
     configuredHeroSubtitle === "كورسات عملية وخبراء يساعدونك على بناء مهاراتك وتحقيق أهدافك." ||

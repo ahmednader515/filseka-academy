@@ -52,8 +52,8 @@ try {
   for (const slug of ["radio-course", "dubbing"]) {
     const response = await fetch(`${base}/courses/${slug}`); assert.equal(response.status, 200); const html = await response.text();
     assert(!/<img\b[^>]*\balt=""/.test(html), slug); assert(!html.includes("بواسطة <!-- -->" + "Filseka Academy"));
-    if (slug === "radio-course") { assert(html.includes("شادي محمد")); assert(html.includes("عدد الدروس الإلكترونية")); }
-    else assert(!html.includes("عدد الدروس الإلكترونية"));
+    if (slug === "radio-course") assert(html.includes("شادي محمد"));
+    assert(!html.includes("عدد الدروس الإلكترونية"));
   }
   pass("real course pages have image alt; linked instructor is shown and empty lesson count is hidden");
   console.log(`Completed ${count} final form integration checks.`);

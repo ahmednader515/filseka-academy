@@ -52,6 +52,7 @@ export async function PUT(
     shortDescEn?: string;
     imageUrl?: string;
     introVideo?: unknown;
+    lectureCount?: unknown;
     teacherId?: string;
     price?: number;
     isPublished?: boolean;
@@ -84,6 +85,10 @@ export async function PUT(
     if (session.user.role !== "ADMIN") return NextResponse.json({ error: "غير مصرح بتغيير المدرب" }, { status: 403 });
     const teacher = typeof body.teacherId === "string" ? await getUserById(body.teacherId.trim()) : null;
     if (!teacher || teacher.role !== "TEACHER") return NextResponse.json({ error: "المدرب غير صالح" }, { status: 400 });
+  }
+  if (body.lectureCount !== undefined && body.lectureCount !== null &&
+    (typeof body.lectureCount !== "number" || !Number.isSafeInteger(body.lectureCount) || body.lectureCount < 0 || body.lectureCount > 100000)) {
+    return NextResponse.json({ error: "عدد المحاضرات يجب أن يكون عددًا صحيحًا من 0 إلى 100000" }, { status: 400 });
   }
   const introVideo = body.introVideo === undefined ? null : publicMediaUrl.safeParse(body.introVideo);
   if (introVideo && !introVideo.success) return NextResponse.json({ error: "رابط الفيديو التعريفي غير صالح" }, { status: 400 });
@@ -150,6 +155,7 @@ export async function PUT(
     ...(categoryId !== undefined && { category_id: categoryId }),
     ...(body.acceptsHomework !== undefined && { accepts_homework: body.acceptsHomework }),
   });
+  if (body.lectureCount !== undefined) await saveSiteEntity("courseExtras", id, { lectureCount: body.lectureCount });
   if (introVideo?.success) await saveSiteEntity("courseExtras", id, { introVideo: introVideo.data });
   if (body.teacherId) await assignCourseToTeacher(id, body.teacherId.trim());
 

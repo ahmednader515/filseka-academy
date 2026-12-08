@@ -19,7 +19,7 @@ export const siteContentSchema = z.object({
   address: bilingual, hours: bilingual, social: links, images: links,
   pages: z.record(short, z.object({ title: bilingual, body: bilingual, image: url.optional(), seoTitle: short.optional(), seoDescription: z.string().max(1000).optional(), seoImage: url.optional() })),
   copy: z.record(short, bilingual),
-  courseExtras: z.record(short, z.object({ introVideo: url, seoTitle: short, seoDescription: z.string().max(1000), seoImage: url })),
+  courseExtras: z.record(short, z.object({ lectureCount: z.number().int().min(0).max(100000).nullable().optional(), introVideo: url, seoTitle: short, seoDescription: z.string().max(1000), seoImage: url })),
   teacherExtras: z.record(short, z.object({ specialty: short.optional(), bio: bilingual, social: links })),
   specialties: z.array(short).max(100), graduates: z.array(z.object({ name: short, batch: short, image: url, imageAlt: bilingual.optional(), quote: bilingual })).max(500),
   mailTemplates: z.record(short, z.object({ subject: short.min(1), body: text.min(1) })),

@@ -1,6 +1,6 @@
 // Existing settings remain the source of truth for these homepage text fields.
 export const HOMEPAGE_TEXT_SETTINGS = [
-  ["heroTitle", "heroTitleEn", "العنوان الرئيسي", "Main heading", 300],
+  ["heroTitle", "heroTitleEn", "عنوان الهيرو (H1)", "Hero heading (H1)", 300],
   ["heroSlogan", "heroSloganEn", "وصف الواجهة الرئيسية", "Hero description", 600],
   ["platformName", "platformNameEn", "اسم المنصة", "Platform name", 200],
   ["pageTitle", "pageTitleEn", "عنوان المتصفح", "Browser title", 300],

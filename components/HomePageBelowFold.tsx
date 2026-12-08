@@ -1,8 +1,10 @@
 import { getSiteContent } from "@/lib/site-content";
 import { GraduatesSection } from "@/components/GraduatesSection";
+import { HomeReviewsSection } from "@/components/HomeReviewsSection";
 import {
   getCoursesPublished,
   getCategories,
+  getReviews,
   listTeachersForHomepage,
   selectTeachersForHomepagePreview,
 } from "@/lib/db";
@@ -52,12 +54,14 @@ export async function HomePageBelowFold({
     teachersResult,
     coursesResult,
     categoriesResult,
+    reviewsResult,
   ] = await Promise.all([
     homepageSettings.teachersEnabled
       ? listTeachersForHomepage().catch(() => emptyTeachers)
       : Promise.resolve(emptyTeachers),
     getCoursesPublished(true).catch(() => [] as CourseWithCategory[]),
     getCategories().catch(() => []),
+    getReviews().catch(error => { console.error("Homepage reviews:", error); return []; }),
   ]);
 
   const teachersForHome = teachersResult;
@@ -173,6 +177,13 @@ export async function HomePageBelowFold({
       ) : null}
 
       <GraduatesSection />
+      <HomeReviewsSection
+        title={pickLocalizedText(locale, homepageSettings.reviewsSectionTitle, homepageSettings.reviewsSectionTitleEn) || t("home.reviewsTitleDefault")}
+        subtitle={pickLocalizedText(locale, homepageSettings.reviewsSectionSubtitle, homepageSettings.reviewsSectionSubtitleEn) || t("home.reviewsSubtitleDefault")}
+        locale={locale}
+        emptyText={homepageCopy.reviewsEmpty}
+        initialReviews={reviewsResult.map(({ id, text, textEn, authorName, authorTitle, authorTitleEn, avatarLetter, imageUrl }) => ({ id, text, textEn, authorName, authorTitle, authorTitleEn, avatarLetter, imageUrl }))}
+      />
       {storeSectionEnabled ? (
         <HomeStoreSection
           sectionTitle={storeSectionTitle}

@@ -21,8 +21,7 @@ export function MobileHomeEntry({ children }: { children: ReactNode }) {
     return () => mobile.removeEventListener("change", openEntryPage);
   }, [router, status]);
 
-  // Hide the homepage while checking the session or redirecting visitors.
-  if (status === "loading") return null;
+  // Preserve server-rendered content while the client session loads.
 
   return (
     <div className={status === "authenticated" ? "contents md:hidden" : "contents"}>

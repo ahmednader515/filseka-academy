@@ -153,6 +153,7 @@ export default async function CoursePage({ params }: Props) {
   const courseRecord = course as Record<string, unknown>;
   const imageValue = courseRecord.imageUrl ?? courseRecord.image_url;
   const courseImageUrl = typeof imageValue === "string" && imageValue.trim() ? imageValue.trim() : null;
+  const lectureCount = site.courseExtras[course.id]?.lectureCount;
   const courseDuration = typeof courseRecord.duration === "string" ? courseRecord.duration : null;
   const courseLevel = String(courseRecord.level ?? "").toLowerCase();
   const courseLevelLabel = courseLevel === "beginner"
@@ -211,7 +212,7 @@ export default async function CoursePage({ params }: Props) {
 
           <ul className="mt-5 space-y-2.5 border-t border-white/10 pt-4 text-sm text-white/75">
             {courseDuration ? <li className="flex items-center justify-between gap-3"><span>{locale === "ar" ? "مدة الكورس" : "Course duration"}</span><span>{courseDuration}</span></li> : null}
-            {course.lessons.length > 0 && <li className="flex items-center justify-between gap-3"><span>{locale === "ar" ? "عدد الدروس الإلكترونية" : "Online lessons"}</span><span>{course.lessons.length}</span></li>}
+            {typeof lectureCount === "number" && Number.isSafeInteger(lectureCount) && lectureCount > 0 && <li className="flex items-center justify-between gap-3"><span>{locale === "ar" ? "عدد المحاضرات" : "Number of lectures"}</span><span>{lectureCount}</span></li>}
             {courseLevelLabel ? <li className="flex items-center justify-between gap-3"><span>{locale === "ar" ? "المستوى" : "Level"}</span><span>{courseLevelLabel}</span></li> : null}
           </ul>
 

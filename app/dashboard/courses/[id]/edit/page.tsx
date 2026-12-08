@@ -69,6 +69,7 @@ export default async function EditCoursePage({ params }: Props) {
     shortDescEn: String(c.shortDescEn ?? c.short_desc_en ?? ""),
     imageUrl: String(c.imageUrl ?? c.image_url ?? ""),
     introVideo: site.courseExtras[id]?.introVideo || "",
+    lectureCount: site.courseExtras[id]?.lectureCount ?? null,
     teacherId: teachers.some(teacher => teacher.id === createdBy) ? createdBy || "" : "",
     price: String(Number(c.price ?? 0)),
     isPublished: Boolean(c.isPublished ?? c.is_published ?? true),

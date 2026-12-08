@@ -45,6 +45,7 @@ export function CreateCourseForm({ teachers = [], canAssignTeacher = false, init
     shortDescEn: "",
     imageUrl: "",
     introVideo: "",
+    lectureCount: "",
     price: "",
     maxQuizAttempts: "",
     categoryId: "",
@@ -270,6 +271,7 @@ export function CreateCourseForm({ teachers = [], canAssignTeacher = false, init
       shortDescEn: form.shortDescEn.trim() || undefined,
       imageUrl: form.imageUrl.trim() || undefined,
       introVideo: form.introVideo.trim(),
+      lectureCount: form.lectureCount.trim() === "" ? null : Number(form.lectureCount),
       price: form.price ? parseFloat(form.price) : 0,
       maxQuizAttempts: form.maxQuizAttempts.trim() ? parseInt(form.maxQuizAttempts, 10) : null,
       ...(form.categoryNameAr.trim() || form.categoryNameEn.trim()
@@ -327,7 +329,11 @@ export function CreateCourseForm({ teachers = [], canAssignTeacher = false, init
           </label>
         )}
         <h3 className="mb-4 text-lg font-semibold text-[var(--color-foreground)]">{t(`${Cf}.sectionCourseBasics`)}</h3>
-        <CourseIntroField value={form.introVideo} onChange={introVideo => setForm(f => ({ ...f, introVideo }))} />
+        <label className="block">عدد المحاضرات / Number of lectures
+        <input type="number" min="0" max="100000" step="1" value={form.lectureCount} onChange={e => setForm(f => ({ ...f, lectureCount: e.target.value }))} />
+        <span className="block text-sm text-white/60">اتركه فارغًا لإخفائه من صفحة الكورس / Leave blank to hide</span>
+      </label>
+      <CourseIntroField value={form.introVideo} onChange={introVideo => setForm(f => ({ ...f, introVideo }))} />
         <div className="space-y-4">
           <div>
             <label className="block text-sm font-medium text-[var(--color-foreground)]">{t(`${Cf}.courseImageLabel`)}</label>

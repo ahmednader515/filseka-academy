@@ -31,6 +31,11 @@ export function ProfileForm({ defaultName, defaultEmail, defaultRole, canChangeR
   const [loading, setLoading] = useState(false);
   const router = useRouter();
 
+  const requiresCurrentPassword =
+    phone !== (defaultPhone ?? "") ||
+    (defaultEmail !== undefined && email.trim().toLowerCase() !== defaultEmail.toLowerCase()) ||
+    password.length > 0;
+
   const hasChanges =
     name !== defaultName || phone !== (defaultPhone ?? "") ||
     (defaultEmail !== undefined && email !== defaultEmail) ||
@@ -41,6 +46,10 @@ export function ProfileForm({ defaultName, defaultEmail, defaultRole, canChangeR
     e.preventDefault();
     setError("");
     setSuccess("");
+    if (requiresCurrentPassword && !currentPassword) {
+      setError("أدخل كلمة المرور الحالية لتغيير رقم الهاتف أو البريد أو كلمة المرور");
+      return;
+    }
     if (password && password !== confirmPassword) {
       setError("كلمة المرور وتأكيدها غير متطابقتين");
       return;
@@ -108,7 +117,7 @@ export function ProfileForm({ defaultName, defaultEmail, defaultRole, canChangeR
         />
       </div>
       <label className="block">رقم الهاتف<input className="mt-2 w-full rounded border p-3" type="tel" value={phone} onChange={e => setPhone(e.target.value)} /></label>
-      <label className="block">كلمة المرور الحالية (لتغيير البريد أو كلمة المرور)<input className="mt-2 w-full rounded border p-3" type="password" autoComplete="current-password" value={currentPassword} onChange={e => setCurrentPassword(e.target.value)} /></label>
+      <label className="block">كلمة المرور الحالية (لتغيير رقم الهاتف أو البريد أو كلمة المرور)<input className="mt-2 w-full rounded border p-3" type="password" autoComplete="current-password" required={requiresCurrentPassword} maxLength={128} value={currentPassword} onChange={e => setCurrentPassword(e.target.value)} /></label>
       {defaultEmail !== undefined && (
         <div>
           <label htmlFor="email" className="block text-sm font-medium text-[var(--color-foreground)]">

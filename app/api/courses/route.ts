@@ -57,6 +57,7 @@ export async function POST(request: NextRequest) {
     shortDescEn?: string;
     imageUrl?: string;
     introVideo?: unknown;
+    lectureCount?: unknown;
     isPublished?: boolean;
     price?: number;
     maxQuizAttempts?: number | null;
@@ -76,6 +77,10 @@ export async function POST(request: NextRequest) {
   }
 
   let creatorId = session.user.id;
+  if (body.lectureCount !== undefined && body.lectureCount !== null &&
+    (typeof body.lectureCount !== "number" || !Number.isSafeInteger(body.lectureCount) || body.lectureCount < 0 || body.lectureCount > 100000)) {
+    return NextResponse.json({ error: "عدد المحاضرات يجب أن يكون عددًا صحيحًا من 0 إلى 100000" }, { status: 400 });
+  }
   const introVideo = publicMediaUrl.safeParse(body.introVideo ?? "");
   if (!introVideo.success) return NextResponse.json({ error: "رابط الفيديو التعريفي غير صالح" }, { status: 400 });
   if (session.user.role === "ADMIN" && !body.teacherId?.trim()) return NextResponse.json({ error: "اختر المدرب المسؤول عن الكورس" }, { status: 400 });
@@ -232,6 +237,6 @@ export async function POST(request: NextRequest) {
     }
   }
 
-  await saveSiteEntity("courseExtras", course.id, { introVideo: introVideo.data, seoTitle: "", seoDescription: "", seoImage: "" });
+  await saveSiteEntity("courseExtras", course.id, { lectureCount: body.lectureCount ?? null, introVideo: introVideo.data, seoTitle: "", seoDescription: "", seoImage: "" });
   return NextResponse.json({ id: course.id, title: course.title, slug: course.slug });
 }

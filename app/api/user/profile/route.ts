@@ -56,7 +56,10 @@ export async function PATCH(request: NextRequest) {
   const user = await getUserById(session.user.id);
   if (!user) return NextResponse.json({ error: "غير مصرح" }, { status: 401 });
   const emailChanged = parsed.data.email !== undefined && parsed.data.email.trim().toLowerCase() !== user.email.toLowerCase();
-  if ((emailChanged || parsed.data.password) && (!parsed.data.currentPassword || !await compare(parsed.data.currentPassword, user.password_hash))) return NextResponse.json({ error: "أدخل كلمة المرور الحالية الصحيحة" }, { status: 400 });
+  const phoneChanged = parsed.data.student_number !== undefined && parsed.data.student_number !== user.student_number;
+  if ((emailChanged || phoneChanged || parsed.data.password) && (!parsed.data.currentPassword || !await compare(parsed.data.currentPassword, user.password_hash))) {
+    return NextResponse.json({ error: "أدخل كلمة المرور الحالية الصحيحة" }, { status: 400 });
+  }
   if (parsed.data.student_number !== undefined) data.student_number = parsed.data.student_number;
   if (parsed.data.name !== undefined) data.name = parsed.data.name.trim();
 

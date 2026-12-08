@@ -17,7 +17,7 @@ export type SiteContent = {
   images: Record<string, string>;
   pages: Record<string, PageContent>;
   copy: Record<string, LocalText>;
-  courseExtras: Record<string, { introVideo: string; seoTitle: string; seoDescription: string; seoImage: string }>;
+  courseExtras: Record<string, { lectureCount?: number | null; introVideo: string; seoTitle: string; seoDescription: string; seoImage: string }>;
   teacherExtras: Record<string, { specialty?: string; bio: LocalText; social: Record<string, string> }>;
   specialties: string[];
   graduates: { name: string; batch: string; image: string; imageAlt?: LocalText; quote: LocalText }[];

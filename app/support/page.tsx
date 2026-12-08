@@ -23,9 +23,23 @@ function contactUrl(value?: string | null) {
 }
 
 export default async function SupportPage() {
-  const [locale, session, site] = await Promise.all([getLocaleFromCookie(), getServerSession(authOptions), getSiteContent()]);
+  const [locale, session, site] = await Promise.all([
+    getLocaleFromCookie(),
+    getServerSession(authOptions).catch(error => {
+      // Public help and contact details must stay available if session lookup fails.
+      console.error("[support] Session lookup failed; rendering public help:", error);
+      return null;
+    }),
+    getSiteContent().catch(error => {
+      console.error("[support] Site content lookup failed:", error);
+      throw error;
+    }),
+  ]);
   const ar = locale === "ar";
-  const copyText = (key: string) => (site.copy[key] ?? SITE_COPY_DEFAULTS[key])?.[locale] || "";
+  const copyText = (key: string) => {
+    const saved = site.copy?.[key]?.[locale];
+    return typeof saved === "string" && saved.trim() ? saved : SITE_COPY_DEFAULTS[key]?.[locale] || "";
+  };
   const isStaff = ["ADMIN", "ASSISTANT_ADMIN", "TEACHER"].includes(session?.user.role || "");
   const canMessage = !!session?.user.id && (isStaff || session.user.role === "STUDENT");
   const messageHref = canMessage ? "#support-messages" : "/login?callbackUrl=%2Fsupport%23support-messages";
@@ -33,9 +47,13 @@ export default async function SupportPage() {
   let conversationsUnavailable = false;
   if (canMessage && session) {
     try { conversations = isStaff ? await getConversationsByStaffId(session.user.id) : await getConversationsByStudentId(session.user.id); }
-    catch { conversationsUnavailable = true; }
+    catch (error) {
+      console.error("[support] Conversation lookup failed:", error);
+      conversationsUnavailable = true;
+    }
   }
-  const whatsapp = site.whatsapp ? `https://wa.me/${site.whatsapp.replace(/\D/g, "")}` : null;
+  const whatsappNumber = typeof site.whatsapp === "string" ? site.whatsapp.replace(/\D/g, "") : "";
+  const whatsapp = whatsappNumber ? `https://wa.me/${whatsappNumber}` : null;
   const telegram = contactUrl(site.social.Telegram);
   const contacts: { icon: SupportIconName; title: string; description: string; action: string; href: string | null; external?: boolean; primary?: boolean }[] = [
     { icon: "chat", title: copyText("support.1"), description: copyText("support.2"), action: copyText("support.3"), href: messageHref, primary: true },

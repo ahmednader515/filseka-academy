@@ -5,12 +5,13 @@ import { getSiteContent } from "@/lib/site-content";
 import { pageMetadata, jsonLd } from "@/lib/seo";
 import { getLocaleFromCookie } from "@/lib/i18n/server";
 import { BlogBody } from "@/components/BlogBody";
+import { RESERVED_PAGE_SLUGS } from "@/lib/reserved-page-slugs";
 export const revalidate = 60;
 const aliases: Record<string, string> = { "terms-and-conditions": "terms", "privacy-policy": "privacy", "refund-policy": "refund" };
 export async function generateStaticParams() {
   const site = await getSiteContent();
   return [...new Set([...Object.keys(site.pages), ...Object.keys(aliases)])]
-    .filter(page => /^[a-z0-9-]+$/.test(page) && !["home", "about", "contact"].includes(page))
+    .filter(page => /^[a-z0-9-]+$/.test(page) && !RESERVED_PAGE_SLUGS.has(page))
     .map(page => ({ page }));
 }
 export async function generateMetadata({ params }: { params: Promise<{ page: string }> }) {
@@ -20,7 +21,7 @@ export async function generateMetadata({ params }: { params: Promise<{ page: str
 }
 export default async function ContentPage({ params }: { params: Promise<{ page: string }> }) {
   const { page: path } = await params; const key = aliases[path] || path;
-  if (!/^[a-z0-9-]+$/.test(key) || ["home", "about", "contact"].includes(key)) notFound();
+  if (!/^[a-z0-9-]+$/.test(key) || RESERVED_PAGE_SLUGS.has(key)) notFound();
   const site = await getSiteContent(); const content = site.pages[key]; const locale = await getLocaleFromCookie();
   if (!content) notFound();
   const entries = key === "faq" ? (site.faqs.length ? site.faqs.map(entry => ({ question: entry.question[locale] || entry.question.ar, answer: entry.answer[locale] || entry.answer.ar })).filter(entry => entry.question.trim() && entry.answer.trim()) : markdownFaqs(content.body[locale] || content.body.ar)) : [];
